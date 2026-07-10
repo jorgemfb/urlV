@@ -30,13 +30,20 @@ from dateutil import parser as dateparser
 from rich.console import Console
 
 from urlv.checks import normalize_check_result
-from urlv.scoring import calculate_trust_score
+from urlv.scoring import ScoreComponent, calculate_trust_score
 from urlv.storage import default_db_path, log_error_to_database, query_database, save_results
 from urlv import render
 
 warnings.filterwarnings("ignore", category=UserWarning)
 console = Console()
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _registrable_domain(hostname):
+    parts = hostname.lower().strip(".").split(".")
+    if len(parts) <= 2:
+        return hostname.lower().strip(".")
+    return ".".join(parts[-2:])
 
 
 class WebsiteTrustAnalyzer:
@@ -74,6 +81,7 @@ class WebsiteTrustAnalyzer:
         self.optional_max_score = 0
         self.skipped_checks = []
         self.blacklist_hits = []
+        self.score_components = []
         self._state_lock = threading.Lock()
         self._http_lock = threading.Lock()
         self._http_response = None
@@ -88,7 +96,7 @@ class WebsiteTrustAnalyzer:
         with self._state_lock:
             self.results[key] = normalize_check_result(key, value)
 
-    def _add_score(self, score=0, max_score=0, category="core"):
+    def _add_score(self, score=0, max_score=0, category="core", name=None, status="ok", reason=""):
         with self._state_lock:
             if category == "optional":
                 self.optional_score += score
@@ -96,6 +104,10 @@ class WebsiteTrustAnalyzer:
             else:
                 self.trust_score += score
                 self.max_score += max_score
+            if name:
+                self.score_components.append(
+                    ScoreComponent(name, score, max_score, status, reason, category)
+                )
 
     def _mark_skipped(self, check, reason):
         with self._state_lock:
@@ -305,6 +317,19 @@ class WebsiteTrustAnalyzer:
             "phishtank": self._check_phishtank(),
         }
         self._set_result("blacklists", results)
+        detected = any(
+            isinstance(result, dict) and result.get("listed")
+            for result in results.values()
+        )
+        skipped = [
+            name for name, result in results.items()
+            if isinstance(result, dict) and (result.get("skipped") or result.get("error"))
+        ]
+        status = "danger" if detected else "skipped" if len(skipped) == len(results) else "ok"
+        reason = "Coincidencia en blacklist" if detected else "Sin coincidencias en fuentes consultadas"
+        if skipped and not detected:
+            reason += f"; omitidas: {', '.join(skipped)}"
+        self._add_score(0, 0, category="optional", name="blacklists", status=status, reason=reason)
 
     def _check_virustotal(self):
         key = os.getenv("VIRUSTOTAL_API_KEY")
@@ -320,6 +345,7 @@ class WebsiteTrustAnalyzer:
             )
             if r.status_code == 404:
                 self._set_result("virustotal", {"listed": False, "status": "not_found"})
+                self._add_score(0, 20, category="optional", name="virustotal", status="not_found", reason="URL no encontrada")
                 return
             r.raise_for_status()
             data = r.json()
@@ -347,9 +373,13 @@ class WebsiteTrustAnalyzer:
                     severity=severity,
                 )
             self._set_result("virustotal", result)
+            status = "danger" if malicious > 0 else "warning" if suspicious >= 3 else "ok"
+            reason = f"{malicious} motores maliciosos, {suspicious} sospechosos"
+            self._add_score(0 if listed else 20, 20, category="optional", name="virustotal", status=status, reason=reason)
         except Exception as e:
             self._mark_skipped("virustotal", str(e))
             self._set_result("virustotal", {"error": str(e), "skipped": True})
+            self._add_score(0, 20, category="optional", name="virustotal", status="skipped", reason=str(e))
 
     # ---------------- ANALYZE ----------------
 
@@ -409,12 +439,14 @@ class WebsiteTrustAnalyzer:
             if info["expires_soon"]:
                 sc -= 5
             self._set_result("ssl", info)
-            self._add_score(max(sc, 0), 25)
+            status = "ok" if info["is_valid"] and not info["expires_soon"] else "warning"
+            reason = "Certificado TLS válido" if status == "ok" else "Certificado expirado o próximo a expirar"
+            self._add_score(max(sc, 0), 25, name="ssl", status=status, reason=reason)
             self._log(f"✅ SSL válido (expira en {days} días)")
         except Exception as e:
             self.log_error("_check_ssl_certificate", e)
             self._set_result("ssl", {"has_ssl": False, "error": str(e)})
-            self._add_score(0, 25)
+            self._add_score(0, 25, name="ssl", status="error", reason=str(e))
 
     # ---------------- WHOIS ----------------
 
@@ -467,7 +499,7 @@ class WebsiteTrustAnalyzer:
                 info["age_status"] = "unknown"
                 self._mark_skipped("domain_age", reason)
                 self._set_result("domain", info)
-                self._add_score(0, 0)
+                self._add_score(0, 0, name="domain_age", status="skipped", reason=reason)
                 self._log("⚠️ WHOIS sin fecha de creación")
                 return
             if age > 365:
@@ -477,12 +509,13 @@ class WebsiteTrustAnalyzer:
             elif age > 30:
                 sc += 6
             self._set_result("domain", info)
-            self._add_score(sc, 20)
+            status = "ok" if sc >= 12 else "warning" if sc else "weak"
+            self._add_score(sc, 20, name="domain_age", status=status, reason=f"Dominio con {age} días")
             self._log(f"✅ Dominio edad {age} días")
         except Exception as e:
             self.log_error("_check_domain_info", e)
             self._set_result("domain", {"error": str(e)})
-            self._add_score(0, 20)
+            self._add_score(0, 20, name="domain_age", status="error", reason=str(e))
 
     # ---------------- SAFE BROWSING ----------------
 
@@ -527,16 +560,16 @@ class WebsiteTrustAnalyzer:
                     "malware/phishing",
                     ", ".join(threat_types) or "Amenaza detectada",
                 )
-                self._add_score(-50, 20, category="optional")
+                self._add_score(-50, 20, category="optional", name="safe_browsing", status="danger", reason="Amenaza detectada")
                 self._log("🚨 Amenaza detectada en Safe Browsing")
             else:
                 self._set_result("safe_browsing", {"threats_detected": False})
-                self._add_score(20, 20, category="optional")
+                self._add_score(20, 20, category="optional", name="safe_browsing", status="ok", reason="Sin coincidencias")
                 self._log("✅ Limpio en Safe Browsing")
         except Exception as e:
             self.log_error("_check_phishing_api", e)
             self._set_result("safe_browsing", {"error": str(e)})
-            self._add_score(0, 20, category="optional")
+            self._add_score(0, 20, category="optional", name="safe_browsing", status="error", reason=str(e))
 
     # ---------------- REDIRECCIONES ----------------
 
@@ -561,15 +594,35 @@ class WebsiteTrustAnalyzer:
                 "final_url": r.url,
             })
             sc = 8
-            if len(r.history) > 5:
+            original = urlparse(self.url)
+            final = urlparse(r.url)
+            degraded_https = original.scheme == "https" and final.scheme == "http"
+            opaque_cross_domain = (
+                original.hostname
+                and final.hostname
+                and _registrable_domain(original.hostname) != _registrable_domain(final.hostname)
+            )
+            if degraded_https:
+                sc = 0
+            elif len(r.history) > 5:
                 sc = 0
             elif len(r.history) > 2:
                 sc = 5
-            self._add_score(sc, 8)
+            elif opaque_cross_domain and len(r.history) > 1:
+                sc = 6
+            reason = "Redirecciones normales"
+            if degraded_https:
+                reason = "Redirección degrada HTTPS a HTTP"
+            elif len(r.history) > 5:
+                reason = "Cadena de redirecciones excesiva"
+            elif opaque_cross_domain and len(r.history) > 1:
+                reason = "Redirección entre dominios distintos"
+            status = "ok" if sc == 8 else "warning" if sc else "danger"
+            self._add_score(sc, 8, name="redirections", status=status, reason=reason)
         except Exception as e:
             self.log_error("_check_redirections", e)
             self._set_result("redirections", {"error": str(e)})
-            self._add_score(0, 8)
+            self._add_score(0, 8, name="redirections", status="error", reason=str(e))
 
     # ---------------- HEADERS ----------------
 
@@ -578,6 +631,10 @@ class WebsiteTrustAnalyzer:
         try:
             r = self._fetch_url()
             headers = {k.lower(): v for k, v in r.headers.items()}
+            csp = headers.get("content-security-policy")
+            frame_protection = headers.get("x-frame-options") or (
+                csp if csp and "frame-ancestors" in csp.lower() else None
+            )
             sec = {
                 h: headers.get(h)
                 for h in [
@@ -585,8 +642,11 @@ class WebsiteTrustAnalyzer:
                     "content-security-policy",
                     "x-frame-options",
                     "x-content-type-options",
+                    "referrer-policy",
+                    "permissions-policy",
                 ]
             }
+            sec["frame-protection"] = frame_protection
             cookies = headers.get("set-cookie", "").lower()
             flags = {
                 "httponly": "httponly" in cookies,
@@ -595,14 +655,41 @@ class WebsiteTrustAnalyzer:
             }
             self._log(f"   Headers: {sec}")
             self._log(f"   Cookie flags: {flags}")
-            sc = sum(4 for v in sec.values() if v)
-            sc += min(sum(2 for v in flags.values() if v), 4)
-            self._set_result("headers", {"security_headers": sec, "cookie_flags": flags})
-            self._add_score(sc, 20)
+            header_weights = {
+                "strict-transport-security": 3,
+                "content-security-policy": 4,
+                "frame-protection": 3,
+                "x-content-type-options": 2,
+                "referrer-policy": 2,
+                "permissions-policy": 1,
+            }
+            sc = sum(weight for h, weight in header_weights.items() if sec.get(h))
+            max_sc = 15
+            cookie_score = 0
+            cookie_max = 0
+            if cookies:
+                cookie_max = 5
+                cookie_score = sum(1 for v in flags.values() if v)
+                if flags.get("secure") and flags.get("httponly"):
+                    cookie_score += 1
+                if all(flags.values()):
+                    cookie_score += 1
+                cookie_score = min(cookie_score, cookie_max)
+                sc += cookie_score
+                max_sc += cookie_max
+            self._set_result("headers", {
+                "security_headers": sec,
+                "cookie_flags": flags,
+                "cookies_present": bool(cookies),
+                "cookie_score": cookie_score,
+                "cookie_max": cookie_max,
+            })
+            status = "ok" if sc >= max_sc * 0.75 else "warning" if sc else "weak"
+            self._add_score(sc, max_sc, name="headers", status=status, reason=f"{sc}/{max_sc} controles HTTP aplicables")
         except Exception as e:
             self.log_error("_check_http_headers", e)
             self._set_result("headers", {"error": str(e)})
-            self._add_score(0, 20)
+            self._add_score(0, 15, name="headers", status="error", reason=str(e))
 
     # ---------------- CONTENIDO ----------------
 
@@ -637,12 +724,20 @@ class WebsiteTrustAnalyzer:
                 "password_inputs": len(pw),
                 "content_length": len(txt),
             })
-            sc = len(trust) * 2 - len(susp) * 3
-            self._add_score(max(sc, -10), 10)
+            sc = 7 if not susp else 2
+            sc += min(len(trust), 3)
+            if pw and susp:
+                sc -= 4
+            else:
+                sc -= len(susp) * 3
+            sc = max(0, min(sc, 10))
+            status = "ok" if not susp else "danger" if pw else "warning"
+            reason = "Contenido cargado sin patrones sospechosos" if not susp else "Patrones sospechosos detectados"
+            self._add_score(sc, 10, name="content", status=status, reason=reason)
         except Exception as e:
             self.log_error("_check_content_analysis", e)
             self._set_result("content", {"error": str(e)})
-            self._add_score(0, 10)
+            self._add_score(0, 10, name="content", status="error", reason=str(e))
 
     # ---------------- REPUTACIÓN ----------------
 
@@ -659,10 +754,24 @@ class WebsiteTrustAnalyzer:
         }
         self._log(f"   {rep}")
         sc = 10
+        penalties = []
         if rep["suspicious_tld"]:
-            sc -= 15
+            sc -= 8
+            penalties.append("TLD de alto abuso")
+        if rep["length"] > 45:
+            sc -= 3
+            penalties.append("dominio muy largo")
+        if rep["subdomain_count"] > 3:
+            sc -= 3
+            penalties.append("muchos subdominios")
+        if rep["has_numbers"] and rep["has_hyphen"]:
+            sc -= 2
+            penalties.append("números y guiones combinados")
         self._set_result("reputation", rep)
-        self._add_score(max(sc, -10), 10)
+        sc = max(sc, 0)
+        status = "ok" if sc >= 8 else "warning" if sc else "danger"
+        reason = ", ".join(penalties) if penalties else "Sin señales reputacionales negativas fuertes"
+        self._add_score(sc, 10, name="reputation", status=status, reason=reason)
 
     # ---------------- TECHNICAL ----------------
 
@@ -702,17 +811,19 @@ class WebsiteTrustAnalyzer:
             if tech["dnssec"]:
                 sc += 3
             if tech["spf"]:
-                sc += 1
-            if tech["dkim"]:
-                sc += 1
-            if tech["dmarc"]:
                 sc += 2
+            if tech["dmarc"]:
+                sc += 3
             self._set_result("technical", tech)
-            self._add_score(sc, 7)
+            max_sc = 3
+            if tech["spf"] or tech["dmarc"]:
+                max_sc += 5
+            status = "ok" if max_sc and sc >= max_sc * 0.7 else "warning" if sc else "weak"
+            self._add_score(sc, max_sc, name="technical", status=status, reason="DNSSEC y políticas de correo evaluadas; DKIM es informativo")
         except Exception as e:
             self.log_error("_check_technical_indicators", e)
             self._set_result("technical", {"error": str(e)})
-            self._add_score(0, 7)
+            self._add_score(0, 3, name="technical", status="error", reason=str(e))
 
     # ---------------- SHODAN / ZOOMEYE / SONAR ----------------
 
@@ -735,11 +846,11 @@ class WebsiteTrustAnalyzer:
             }
             self._set_result("shodan", info)
             self._log(f"   {info}")
-            self._add_score(-20 if info["vulns"] else 0, 20, category="optional")
+            self._add_score(-20 if info["vulns"] else 0, 20, category="optional", name="shodan", status="danger" if info["vulns"] else "ok", reason="Vulnerabilidades publicadas" if info["vulns"] else "Sin vulnerabilidades publicadas")
         except Exception as e:
             self.log_error("_check_shodan", e)
             self._set_result("shodan", {"error": str(e)})
-            self._add_score(0, 20, category="optional")
+            self._add_score(0, 20, category="optional", name="shodan", status="error", reason=str(e))
 
     def _check_zoomeye(self):
         self._log("🔭 ZoomEye...")
@@ -757,17 +868,17 @@ class WebsiteTrustAnalyzer:
             )
             if r.status_code == 402:
                 self._set_result("zoomeye", {"error": "Créditos insuficientes"})
-                self._add_score(0, 10, category="optional")
+                self._add_score(0, 10, category="optional", name="zoomeye", status="skipped", reason="Créditos insuficientes")
                 return
             if r.status_code != 200:
                 self._set_result("zoomeye", {"error": r.text})
-                self._add_score(0, 10, category="optional")
+                self._add_score(0, 10, category="optional", name="zoomeye", status="error", reason=r.text)
                 return
             d = r.json()
             matches = d.get("matches", [])
             if not matches:
                 self._set_result("zoomeye", {"ip": ip, "matches": 0})
-                self._add_score(0, 10, category="optional")
+                self._add_score(0, 10, category="optional", name="zoomeye", status="ok", reason="Sin coincidencias")
                 return
             info = {
                 "ip": ip,
@@ -777,11 +888,11 @@ class WebsiteTrustAnalyzer:
             }
             self._set_result("zoomeye", info)
             self._log(f"   {info}")
-            self._add_score(0, 10, category="optional")
+            self._add_score(0, 10, category="optional", name="zoomeye", status="ok", reason="Información externa consultada")
         except Exception as e:
             self.log_error("_check_zoomeye", e)
             self._set_result("zoomeye", {"error": str(e)})
-            self._add_score(0, 10, category="optional")
+            self._add_score(0, 10, category="optional", name="zoomeye", status="error", reason=str(e))
 
     def _check_project_sonar(self):
         self._log("🔬 Project Sonar...")
@@ -794,11 +905,11 @@ class WebsiteTrustAnalyzer:
             entry = self._lookup_project_sonar_entry(ip)
             if not entry:
                 self._set_result("project_sonar", {"found": False})
-                self._add_score(0, 5, category="optional")
+                self._add_score(0, 5, category="optional", name="project_sonar", status="not_found", reason="Sin coincidencias locales")
                 return
             self._set_result("project_sonar", entry)
             self._log(f"   {entry}")
-            self._add_score(3, 5, category="optional")
+            self._add_score(3, 5, category="optional", name="project_sonar", status="ok", reason="Coincidencia local")
         except FileNotFoundError as e:
             self._set_result("project_sonar", {"error": str(e), "skipped": True})
             self._mark_skipped("project_sonar", str(e))
@@ -808,7 +919,7 @@ class WebsiteTrustAnalyzer:
         except Exception as e:
             self.log_error("_check_project_sonar", e)
             self._set_result("project_sonar", {"error": str(e)})
-            self._add_score(0, 5, category="optional")
+            self._add_score(0, 5, category="optional", name="project_sonar", status="error", reason=str(e))
 
     # --------------------- SCORE -----------------------
 
@@ -820,6 +931,7 @@ class WebsiteTrustAnalyzer:
             self.optional_max_score,
             self.skipped_checks,
             self.blacklist_hits,
+            self.score_components,
         )
         self._set_result("trust_score", score)
 
@@ -832,7 +944,7 @@ class WebsiteTrustAnalyzer:
         return render.short_error(error, limit)
 
     def print_rich_summary(self):
-        render.print_rich_summary(self.domain, self.url, self.results)
+        render.print_rich_summary(self.domain, self.url, self.results, show_breakdown=self.verbose)
 
     # ---------------- Guardar en DB ----------------
 

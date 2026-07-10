@@ -79,7 +79,7 @@ def print_safe_tips() -> None:
     console.print(Panel(Markdown(consejos), title="📘 Guía práctica", expand=True, border_style="cyan"))
 
 
-def print_rich_summary(domain: str, url: str, results: dict[str, Any]) -> None:
+def print_rich_summary(domain: str, url: str, results: dict[str, Any], show_breakdown: bool = False) -> None:
     sc = results.get("trust_score", {})
     rating = sc.get("rating", "?")
     perc = sc.get("percentage", 0)
@@ -123,6 +123,8 @@ def print_rich_summary(domain: str, url: str, results: dict[str, Any]) -> None:
     _add_technical(table, results.get("technical", {}))
     _add_external(table, results)
     console.print(table)
+    if show_breakdown:
+        _print_score_breakdown(sc.get("score_breakdown", []))
 
     errors = [
         (name, data.get("error"))
@@ -250,14 +252,23 @@ def _add_headers(table: Table, hdr: dict[str, Any]) -> None:
     if "security_headers" in hdr:
         sh = hdr.get("security_headers", {})
         flags = hdr.get("cookie_flags", {})
-        present = sum(1 for v in sh.values() if v)
-        cookie_present = sum(1 for v in flags.values() if v)
-        missing = [k.upper() for k, v in sh.items() if not v]
-        status = "[green]OK[/]" if present >= 3 else "[yellow]Mejorable[/]" if present else "[red]Débil[/]"
+        evaluated = [
+            "strict-transport-security",
+            "content-security-policy",
+            "frame-protection",
+            "x-content-type-options",
+            "referrer-policy",
+            "permissions-policy",
+        ]
+        present = sum(1 for k in evaluated if sh.get(k))
+        missing = [k.upper() for k in evaluated if not sh.get(k)]
+        cookie_present = sum(1 for v in flags.values() if v) if hdr.get("cookies_present") else 0
+        status = "[green]OK[/]" if present >= 4 else "[yellow]Mejorable[/]" if present else "[red]Débil[/]"
+        cookie_detail = "sin cookies" if not hdr.get("cookies_present") else f"{cookie_present}/3 flags cookie"
         table.add_row(
             "Headers",
             status,
-            f"{present}/4 cabeceras · {cookie_present}/3 flags cookie"
+            f"{present}/6 cabeceras · {cookie_detail}"
             + (f" · faltan: {', '.join(missing[:3])}" if missing else ""),
         )
     elif hdr.get("error"):
@@ -328,3 +339,21 @@ def _add_external(table: Table, results: dict[str, Any]) -> None:
         table.add_row("Project Sonar", "[cyan]Info[/]", "Coincidencia en dataset local")
     elif sonar.get("found") is False:
         table.add_row("Project Sonar", "[green]Sin match[/]", "Sin coincidencias locales")
+
+
+def _print_score_breakdown(breakdown: list[dict[str, Any]]) -> None:
+    if not breakdown:
+        return
+    table = Table(title="Desglose score v2", show_header=True, header_style="bold cyan", expand=True, box=None)
+    table.add_column("Componente", no_wrap=True)
+    table.add_column("Estado", no_wrap=True)
+    table.add_column("Puntos", no_wrap=True)
+    table.add_column("Motivo", overflow="fold")
+    for item in breakdown:
+        table.add_row(
+            str(item.get("name", "?")),
+            str(item.get("status", "?")),
+            f"{item.get('score', 0)}/{item.get('max', 0)}",
+            str(item.get("reason", "")),
+        )
+    console.print(table)

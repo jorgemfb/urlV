@@ -39,6 +39,56 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.max_score, 0)
         self.assertEqual(analyzer.skipped_checks[0]["check"], "domain_age")
 
+    def test_content_without_suspicious_patterns_gets_positive_base(self):
+        analyzer = WebsiteTrustAnalyzer("example.com")
+        analyzer._fetch_url = lambda: SimpleNamespace(text="<html><body>Hello</body></html>")
+
+        analyzer._check_content_analysis()
+
+        self.assertGreaterEqual(analyzer.trust_score, 7)
+
+    def test_content_with_phishing_terms_is_penalized(self):
+        analyzer = WebsiteTrustAnalyzer("example.com")
+        analyzer._fetch_url = lambda: SimpleNamespace(
+            text="<html><body>urgent act now free money<input type='password'></body></html>"
+        )
+
+        analyzer._check_content_analysis()
+
+        component = analyzer.score_components[-1]
+        self.assertEqual(component.name, "content")
+        self.assertEqual(component.status, "danger")
+        self.assertLess(component.score, 5)
+
+    def test_dkim_absence_does_not_reduce_dynamic_email_max(self):
+        analyzer = WebsiteTrustAnalyzer("example.com")
+
+        def fake_resolve(record_type, name=None):
+            if record_type == "TXT" and name is None:
+                return ['"v=spf1 include:_spf.example.com ~all"']
+            if name == "_dmarc.example.com":
+                return ['"v=DMARC1; p=none"']
+            raise RuntimeError("missing")
+
+        analyzer._resolve = fake_resolve
+        analyzer._check_technical_indicators()
+
+        component = analyzer.score_components[-1]
+        self.assertEqual(component.name, "technical")
+        self.assertEqual(component.score, 5)
+        self.assertEqual(component.max, 8)
+
+    def test_cookies_are_only_scored_when_present(self):
+        analyzer = WebsiteTrustAnalyzer("example.com")
+        analyzer._fetch_url = lambda: SimpleNamespace(headers={"Content-Security-Policy": "default-src 'self'"})
+
+        analyzer._check_http_headers()
+
+        component = analyzer.score_components[-1]
+        self.assertEqual(component.name, "headers")
+        self.assertEqual(component.max, 15)
+        self.assertFalse(analyzer.results["headers"]["cookies_present"])
+
 
 class CheckResultTests(unittest.TestCase):
     def test_detected_blacklist_status(self):
@@ -79,6 +129,22 @@ class ScoringTests(unittest.TestCase):
         )
 
         self.assertEqual(score["skipped_checks"][0]["check"], "safe_browsing")
+
+    def test_score_v2_keeps_legacy_fields_and_adds_breakdown(self):
+        score = calculate_trust_score(
+            8,
+            10,
+            0,
+            0,
+            [],
+            [],
+            [{"name": "content", "score": 8, "max": 10, "status": "ok", "reason": "ok"}],
+        )
+
+        self.assertEqual(score["score_version"], 2)
+        self.assertEqual(score["score"], 8)
+        self.assertEqual(score["max"], 10)
+        self.assertEqual(score["score_breakdown"][0]["name"], "content")
 
 
 class ExportTests(unittest.TestCase):
