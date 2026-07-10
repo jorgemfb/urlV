@@ -35,6 +35,9 @@ class AnalyzerTests(unittest.TestCase):
             analyzer._check_domain_info()
 
         self.assertEqual(analyzer.results["domain"]["warning"], "socket warning")
+        self.assertEqual(analyzer.results["domain"]["age_status"], "unknown")
+        self.assertEqual(analyzer.max_score, 0)
+        self.assertEqual(analyzer.skipped_checks[0]["check"], "domain_age")
 
 
 class CheckResultTests(unittest.TestCase):

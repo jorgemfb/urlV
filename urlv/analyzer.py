@@ -450,7 +450,7 @@ class WebsiteTrustAnalyzer:
                 now = datetime.now(creation.tzinfo)
             else:
                 now = datetime.now()
-            age = (now - creation).days if creation else 0
+            age = (now - creation).days if creation else None
             info = {
                 "domain": self.domain,
                 "registrar": getattr(d, "registrar", None),
@@ -462,6 +462,14 @@ class WebsiteTrustAnalyzer:
             if whois_warning:
                 info["warning"] = whois_warning
             sc = 0
+            if age is None:
+                reason = whois_warning or "WHOIS no devolvió fecha de creación"
+                info["age_status"] = "unknown"
+                self._mark_skipped("domain_age", reason)
+                self._set_result("domain", info)
+                self._add_score(0, 0)
+                self._log("⚠️ WHOIS sin fecha de creación")
+                return
             if age > 365:
                 sc += 20
             elif age > 90:

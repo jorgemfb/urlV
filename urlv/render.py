@@ -223,6 +223,13 @@ def _add_domain(table: Table, dom: dict[str, Any]) -> None:
             f"[{color_age}]{edad} días[/]",
             f"{dom.get('registrar') or 'Registrar desconocido'} · {pais_nombre}",
         )
+    elif dom.get("age_status") == "unknown":
+        codigo_pais = dom.get("country")
+        pais_nombre = COUNTRY_MAP_ES.get(codigo_pais.upper(), codigo_pais) if codigo_pais else "Desconocido"
+        detail = f"{dom.get('registrar') or 'Registrar desconocido'} · {pais_nombre}"
+        if dom.get("warning"):
+            detail += f" · {short_error(dom.get('warning'))}"
+        table.add_row("Dominio", "[yellow]No concluyente[/]", detail)
     else:
         table.add_row("Dominio", "[red]Error[/]", short_error(dom.get("error", "No disponible")))
 
