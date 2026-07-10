@@ -1,7 +1,10 @@
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from urlv.analyzer import WebsiteTrustAnalyzer
 from urlv.checks import normalize_check_result
@@ -15,6 +18,23 @@ class AnalyzerTests(unittest.TestCase):
 
         self.assertEqual(analyzer.url, "https://www.example.com")
         self.assertEqual(analyzer.domain, "example.com")
+
+    def test_whois_stderr_is_captured_as_warning(self):
+        analyzer = WebsiteTrustAnalyzer("example.com")
+
+        def noisy_whois(_domain):
+            print("socket warning", file=sys.stderr)
+            return SimpleNamespace(
+                creation_date=None,
+                expiration_date=None,
+                registrar=None,
+                country=None,
+            )
+
+        with patch("urlv.analyzer.whois.whois", noisy_whois):
+            analyzer._check_domain_info()
+
+        self.assertEqual(analyzer.results["domain"]["warning"], "socket warning")
 
 
 class CheckResultTests(unittest.TestCase):

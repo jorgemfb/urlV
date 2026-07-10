@@ -4,6 +4,8 @@ Trust Analyzer core.
 """
 
 import base64
+import contextlib
+import io
 import json
 import os
 import re
@@ -419,7 +421,11 @@ class WebsiteTrustAnalyzer:
     def _check_domain_info(self):
         self._log("🌐 WHOIS...")
         try:
-            d = whois.whois(self.domain)
+            whois_stdout = io.StringIO()
+            whois_stderr = io.StringIO()
+            with contextlib.redirect_stdout(whois_stdout), contextlib.redirect_stderr(whois_stderr):
+                d = whois.whois(self.domain)
+            whois_warning = (whois_stderr.getvalue() or whois_stdout.getvalue()).strip()
             creation = None
             if isinstance(d.creation_date, list):
                 creation = d.creation_date[0]
@@ -453,6 +459,8 @@ class WebsiteTrustAnalyzer:
                 "domain_age_days": age,
                 "country": getattr(d, "country", None),
             }
+            if whois_warning:
+                info["warning"] = whois_warning
             sc = 0
             if age > 365:
                 sc += 20
