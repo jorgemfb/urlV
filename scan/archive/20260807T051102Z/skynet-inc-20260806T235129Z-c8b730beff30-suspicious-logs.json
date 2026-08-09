@@ -1,0 +1,191 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-07T00:24:03Z",
+  "incident_count": 1,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "54.39.22.255",
+        "reputation": "unknown"
+      },
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "event_count": 10,
+      "events": [
+        {
+          "source_kind": "obsidian_event",
+          "suspicious_log_lines": [
+            {
+              "available": true,
+              "line_number": 688,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060287.9406745,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.70.80.168\",\"remote_port\":\"9992\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/robots.txt\",\"headers\":{\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"],\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"Cf-Ipcountry\":[\"CA\"],\"Accept-Encoding\":[\"gzip, br\"],\"X-Forwarded-Proto\":[\"https\"],\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"],\"X-Forwarded-For\":[\"54.39.22.255\"],\"Cf-Ray\":[\"a271f31cd848aaae-YYZ\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000124228,\"size\":0,\"status\":301,\"resp_headers\":{\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Location\":[\"https://cnyps.es/robots.txt\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "6140ca9657d568459a61a40226da5047c8821ed25cb0a7cdb49096ecc8e66dd6"
+            },
+            {
+              "available": true,
+              "line_number": 689,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060288.5170465,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.70.50.73\",\"remote_port\":\"10201\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.well-known/agent-card.json\",\"headers\":{\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"],\"X-Forwarded-For\":[\"54.39.22.255\"],\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"Accept\":[\"application/json\"],\"Cf-Ipcountry\":[\"CA\"],\"X-Forwarded-Proto\":[\"https\"],\"Cf-Ray\":[\"a271f3204a39aaae-YYZ\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept-Encoding\":[\"gzip, br\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000211528,\"size\":0,\"status\":301,\"resp_headers\":{\"Referrer-Policy\":[\"no-referrer\"],\"Location\":[\"https://cnyps.es/.well-known/agent-card.json\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "792fb460101509fcc6934b89ad3b5140aa81c325e34b5555ff058b4f9ec9a8c2"
+            },
+            {
+              "available": true,
+              "line_number": 690,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060289.181148,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"54.39.22.255\",\"remote_port\":\"60758\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.well-known/agent-card.json\",\"headers\":{\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"],\"Accept-Encoding\":[\"gzip\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000758819,\"size\":146,\"status\":404,\"resp_headers\":{\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Server\":[\"nginx\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Via\":[\"1.1 Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Referrer-Policy\":[\"no-referrer\"],\"Content-Length\":[\"146\"],\"Date\":[\"Thu, 06 Aug 2026 23:51:29 GMT\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "b5da343befeeb235da038eebbe1455503ad1fd30501b4a82957ffa9c31130f75"
+            },
+            {
+              "available": true,
+              "line_number": 691,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060289.697399,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.70.80.197\",\"remote_port\":\"10113\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.well-known/agent.json\",\"headers\":{\"Cf-Ray\":[\"a271f327cee9aaae-YYZ\"],\"Accept\":[\"application/json\"],\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cf-Ipcountry\":[\"CA\"],\"Accept-Encoding\":[\"gzip, br\"],\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"X-Forwarded-Proto\":[\"https\"],\"X-Forwarded-For\":[\"54.39.22.255\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.00008163,\"size\":0,\"status\":301,\"resp_headers\":{\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Location\":[\"https://cnyps.es/.well-known/agent.json\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "3e398d8c559e7c6f1274d3bcddc7842e5c2f2489b137910eaa89ebc39a101900"
+            },
+            {
+              "available": true,
+              "line_number": 692,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060289.8501441,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"54.39.22.255\",\"remote_port\":\"60758\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.well-known/agent.json\",\"headers\":{\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"],\"Accept-Encoding\":[\"gzip\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000496811,\"size\":146,\"status\":404,\"resp_headers\":{\"Via\":[\"1.1 Caddy\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Date\":[\"Thu, 06 Aug 2026 23:51:29 GMT\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Content-Length\":[\"146\"],\"Server\":[\"nginx\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "ac47c6f7f6bdfd72687f756c6aa114727253a15390fecc683cd0f533fe771042"
+            },
+            {
+              "available": true,
+              "line_number": 693,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060290.0005133,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.70.80.197\",\"remote_port\":\"10113\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.well-known/mcp/server-card.json\",\"headers\":{\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"Cf-Ipcountry\":[\"CA\"],\"X-Forwarded-For\":[\"54.39.22.255\"],\"Accept-Encoding\":[\"gzip, br\"],\"Accept\":[\"application/json\"],\"X-Forwarded-Proto\":[\"https\"],\"Cf-Ray\":[\"a271f32c09a6aaae-YYZ\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000114597,\"size\":0,\"status\":301,\"resp_headers\":{\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Location\":[\"https://cnyps.es/.well-known/mcp/server-card.json\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "d743edf3341b00c6bf83d98fb7e4d5255315c4e8e4f903396b49a97881c527da"
+            },
+            {
+              "available": true,
+              "line_number": 694,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060290.1415544,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"54.39.22.255\",\"remote_port\":\"60758\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.well-known/mcp/server-card.json\",\"headers\":{\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000476261,\"size\":146,\"status\":404,\"resp_headers\":{\"Via\":[\"1.1 Caddy\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Server\":[\"nginx\"],\"Date\":[\"Thu, 06 Aug 2026 23:51:30 GMT\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Content-Length\":[\"146\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "1d70e7cecd8ff00d707405c7b4943efd6e6a27fafccb2e543700363f81dd87b7"
+            },
+            {
+              "available": true,
+              "line_number": 695,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060290.3029625,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.70.50.73\",\"remote_port\":\"10201\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.well-known/mcp\",\"headers\":{\"X-Forwarded-For\":[\"54.39.22.255\"],\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"Accept-Encoding\":[\"gzip, br\"],\"Cf-Ray\":[\"a271f32deabdaaae-YYZ\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"],\"X-Forwarded-Proto\":[\"https\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"],\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cf-Ipcountry\":[\"CA\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000089369,\"size\":0,\"status\":301,\"resp_headers\":{\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Location\":[\"https://cnyps.es/.well-known/mcp\"],\"Content-Type\":[]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "5d03f9b1b4433d634789f38f8361e18aa0fb64e0f6ce73f0c1e45bb299ff6444"
+            },
+            {
+              "available": true,
+              "line_number": 696,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060290.437178,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"54.39.22.255\",\"remote_port\":\"60758\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.well-known/mcp\",\"headers\":{\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.00041722,\"size\":146,\"status\":404,\"resp_headers\":{\"Server\":[\"nginx\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Date\":[\"Thu, 06 Aug 2026 23:51:30 GMT\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Content-Length\":[\"146\"],\"Via\":[\"1.1 Caddy\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "61bdebed521a0f308ad049a48435082e081df82c7d9794290e0bbafdc9d04b29"
+            },
+            {
+              "available": true,
+              "line_number": 697,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060290.5754313,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.70.50.73\",\"remote_port\":\"10201\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.well-known/agents.json\",\"headers\":{\"Accept-Encoding\":[\"gzip, br\"],\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"Cf-Ray\":[\"a271f32f9bd1aaae-YYZ\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"],\"X-Forwarded-For\":[\"54.39.22.255\"],\"Accept\":[\"application/json\"],\"Cf-Ipcountry\":[\"CA\"],\"X-Forwarded-Proto\":[\"https\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000078028,\"size\":0,\"status\":301,\"resp_headers\":{\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Location\":[\"https://cnyps.es/.well-known/agents.json\"],\"Content-Type\":[]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "4163b662f53fd46feb597fcfd78738f3757792b089ea4b08b7031b2f73b82aad"
+            },
+            {
+              "available": true,
+              "line_number": 698,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060290.7254305,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"54.39.22.255\",\"remote_port\":\"60758\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.well-known/agents.json\",\"headers\":{\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"],\"Accept-Encoding\":[\"gzip\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000457002,\"size\":146,\"status\":404,\"resp_headers\":{\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Content-Length\":[\"146\"],\"Server\":[\"nginx\"],\"Via\":[\"1.1 Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Referrer-Policy\":[\"no-referrer\"],\"Date\":[\"Thu, 06 Aug 2026 23:51:30 GMT\"],\"Content-Type\":[\"text/html; charset=utf-8\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "5c52b05c10a497fb5ddd1e3cb3b91cb6258f0e657e3859086db72ae2f583845b"
+            },
+            {
+              "available": true,
+              "line_number": 699,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060638.5045948,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.69.130.188\",\"remote_port\":\"13609\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.well-known/agent-card.json\",\"headers\":{\"Accept\":[\"application/json\"],\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cf-Ipcountry\":[\"CA\"],\"X-Forwarded-Proto\":[\"https\"],\"X-Forwarded-For\":[\"54.39.22.255\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Cf-Ray\":[\"a271fbabc834ebb8-YYZ\"],\"Accept-Encoding\":[\"gzip, br\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000135383,\"size\":0,\"status\":301,\"resp_headers\":{\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Location\":[\"https://cnyps.es/.well-known/agent-card.json\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "1760f89f31d48b742898732c0f0edff98f98b925c0ecdf84e748f1f852d4066e"
+            },
+            {
+              "available": true,
+              "line_number": 700,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060639.384,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"54.39.22.255\",\"remote_port\":\"54814\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.well-known/agent-card.json\",\"headers\":{\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"],\"Accept-Encoding\":[\"gzip\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.002219436,\"size\":146,\"status\":404,\"resp_headers\":{\"Via\":[\"1.1 Caddy\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Server\":[\"nginx\"],\"Date\":[\"Thu, 06 Aug 2026 23:57:19 GMT\"],\"Content-Length\":[\"146\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "260b1d6a997eebf71b8a2048176255d774567fefd664baf37f42472639766ab1"
+            },
+            {
+              "available": true,
+              "line_number": 701,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060639.9043906,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.69.130.124\",\"remote_port\":\"13979\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.well-known/agent.json\",\"headers\":{\"X-Forwarded-For\":[\"54.39.22.255\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept-Encoding\":[\"gzip, br\"],\"Accept\":[\"application/json\"],\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"X-Forwarded-Proto\":[\"https\"],\"Cf-Ipcountry\":[\"CA\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"],\"Cf-Ray\":[\"a271fbb47d13ebb8-YYZ\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000185557,\"size\":0,\"status\":301,\"resp_headers\":{\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Location\":[\"https://cnyps.es/.well-known/agent.json\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "91dbd50fa0f51709c46543ccececd8000b70b87ff5966cba219e8dacbddda5d3"
+            },
+            {
+              "available": true,
+              "line_number": 702,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060640.0801122,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"54.39.22.255\",\"remote_port\":\"54814\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.well-known/agent.json\",\"headers\":{\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"],\"Accept-Encoding\":[\"gzip\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.001080232,\"size\":146,\"status\":404,\"resp_headers\":{\"Via\":[\"1.1 Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Server\":[\"nginx\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Date\":[\"Thu, 06 Aug 2026 23:57:20 GMT\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Content-Length\":[\"146\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "1e0c4735d7b5033499f8e2207572845c35736d5db8701e7aee01a95179ea93a7"
+            },
+            {
+              "available": true,
+              "line_number": 703,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060640.2158763,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.69.130.188\",\"remote_port\":\"13609\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.well-known/mcp/server-card.json\",\"headers\":{\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"X-Forwarded-Proto\":[\"https\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"],\"Cf-Ipcountry\":[\"CA\"],\"X-Forwarded-For\":[\"54.39.22.255\"],\"Accept-Encoding\":[\"gzip, br\"],\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cf-Ray\":[\"a271fbb8ef0febb8-YYZ\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000137528,\"size\":0,\"status\":301,\"resp_headers\":{\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Location\":[\"https://cnyps.es/.well-known/mcp/server-card.json\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "ee9b94aa11b8c2e5c8211a89905deccdf9a19e44488df4f842560b689fa13b56"
+            },
+            {
+              "available": true,
+              "line_number": 704,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060640.371727,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"54.39.22.255\",\"remote_port\":\"54814\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.well-known/mcp/server-card.json\",\"headers\":{\"Accept\":[\"application/json\"],\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.001303589,\"size\":146,\"status\":404,\"resp_headers\":{\"Via\":[\"1.1 Caddy\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Referrer-Policy\":[\"no-referrer\"],\"Content-Length\":[\"146\"],\"Server\":[\"nginx\"],\"Date\":[\"Thu, 06 Aug 2026 23:57:20 GMT\"],\"Content-Type\":[\"text/html; charset=utf-8\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "e870a4ee5d763a3092639e76c81878123fdbd745a003dd19e5aeb4caae9a6373"
+            },
+            {
+              "available": true,
+              "line_number": 705,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060640.5270948,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.69.130.188\",\"remote_port\":\"13609\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.well-known/mcp\",\"headers\":{\"Accept-Encoding\":[\"gzip, br\"],\"X-Forwarded-Proto\":[\"https\"],\"X-Forwarded-For\":[\"54.39.22.255\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"],\"Cf-Ray\":[\"a271fbbadb3eebb8-YYZ\"],\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cf-Ipcountry\":[\"CA\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000232011,\"size\":0,\"status\":301,\"resp_headers\":{\"Permissions-Policy\":[\"interest-cohort=()\"],\"Location\":[\"https://cnyps.es/.well-known/mcp\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "cde964dd318c98ac850a57c10da51535dd6ef17b6b5d5c1c3f2c7fc65e05b651"
+            },
+            {
+              "available": true,
+              "line_number": 706,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060640.6978738,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"54.39.22.255\",\"remote_port\":\"54814\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.well-known/mcp\",\"headers\":{\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Accept\":[\"application/json\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000417692,\"size\":146,\"status\":404,\"resp_headers\":{\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Via\":[\"1.1 Caddy\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Server\":[\"nginx\"],\"Date\":[\"Thu, 06 Aug 2026 23:57:20 GMT\"],\"Content-Length\":[\"146\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "8d314367269ff7ae41a63a10254b364622f9fa714289d60ea8506314e5ec2a3c"
+            },
+            {
+              "available": true,
+              "line_number": 707,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060640.8477242,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"172.69.130.188\",\"remote_port\":\"13609\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.well-known/agents.json\",\"headers\":{\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"],\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"X-Forwarded-Proto\":[\"https\"],\"X-Forwarded-For\":[\"54.39.22.255\"],\"Accept-Encoding\":[\"gzip, br\"],\"Accept\":[\"application/json\"],\"Cf-Connecting-Ip\":[\"54.39.22.255\"],\"Cf-Ipcountry\":[\"CA\"],\"Cf-Ray\":[\"a271fbbcdf92ebb8-YYZ\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000177889,\"size\":0,\"status\":301,\"resp_headers\":{\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"Location\":[\"https://cnyps.es/.well-known/agents.json\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Content-Type-Options\":[\"nosniff\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "6fbacb5c439f13854b7254faa5ef3528e2311c7518336309328aa9c33d7c3233"
+            },
+            {
+              "available": true,
+              "line_number": 708,
+              "line_redacted": "{\"level\":\"info\",\"ts\":1786060641.0122228,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"54.39.22.255\",\"remote_port\":\"54814\",\"client_ip\":\"54.39.22.255\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.well-known/agents.json\",\"headers\":{\"Accept\":[\"application/json\"],\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"AgentTrust-Collector/1.0 (+https://agenttru.st/crawler; purpose=AI Agent Discovery; contact=admin@agenttru.st)\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.00045462,\"size\":146,\"status\":404,\"resp_headers\":{\"Via\":[\"1.1 Caddy\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Content-Length\":[\"146\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Server\":[\"nginx\"],\"Date\":[\"Thu, 06 Aug 2026 23:57:21 GMT\"]}}",
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/cnyps.es.access.log",
+              "raw_sha256": "94b914b6c8ab8b9b2038fc91f0d0d4d965861c9eee58662c400f2e45744c29d5"
+            }
+          ]
+        }
+      ],
+      "incident_id": "inc-20260806T235129Z-c8b730beff30",
+      "score": 150,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "cnyps.es",
+        "name": "cnyps.es"
+      },
+      "severity": "critical"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_event_path": "docs/obsidian/BETTY/SKYNET/Eventos/cnyps_06-08-2026_23-57.md"
+}

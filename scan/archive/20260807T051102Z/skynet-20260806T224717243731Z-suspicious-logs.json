@@ -1,0 +1,72 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-06T22:47:23Z",
+  "incident_count": 1,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "94.154.43.178",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-06T22:47:12Z",
+      "decision": {
+        "action": "record_only",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260806T224712Z-a95c9fc39015",
+          "event_type": "http_probe",
+          "http": {
+            "host": "immich.cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.env",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "94.154.43.178",
+            "remote_port": 54012
+          },
+          "observed_at": "2026-08-06T22:47:12Z",
+          "score_delta": 20,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "immich.cnyps.es",
+            "name": "immich.cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 1,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786056432.555951,\"logger\":\"http.log.access.log1\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"94.154.43.178\",\"remote_port\":\"54012\",\"client_ip\":\"94.154.43.178\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"immich.cnyps.es\",\"uri\":\"/.env\",\"headers\":{\"Accept-Encoding\":[\"identity\"],\"Accept\":[\"*/*\"],\"Connection\":[\"close\"],\"User-Agent\":[\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"immich.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.002369734,\"size\":2459,\"status\":404,\"resp_headers\":{\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Accept-Ranges\":[\"bytes\"],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Vary\":[\"Accept-Encoding\"],\"Etag\":[\"\\\"dk4antpyh8rs1wb\\\"\"],\"Last-Modified\":[\"Tue, 21 Jul 2026 13:47:16 GMT\"],\"Content-Length\":[\"2459\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260806T224717243731Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "c48de83f0b96118df7af2383c7f696724102c7ca86039b6c46a6808acac9d629"
+          }
+        }
+      ],
+      "incident_id": "inc-20260806T224712Z-86708fdf7472",
+      "score": 20,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "immich.cnyps.es",
+        "name": "immich.cnyps.es"
+      },
+      "severity": "info",
+      "updated_at": "2026-08-06T22:47:12Z"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_run_dir": "data/state/live-monitor/runs/20260806T224717243731Z"
+}

@@ -1,0 +1,49 @@
+{
+  "contains_log_excerpts": false,
+  "generated_at": "2026-08-02T09:58:08Z",
+  "incident_count": 1,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "45.148.10.62",
+        "reputation": "unknown"
+      },
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "event_count": 22,
+      "events": [
+        {
+          "source_kind": "obsidian_event",
+          "suspicious_log_lines": [
+            {
+              "available": false,
+              "path": "/home/jorge/Proyectos/docker/compose/reverse-proxy/logs/home.cnyps.es.access.log",
+              "reason": "permiso denegado"
+            }
+          ]
+        }
+      ],
+      "incident_id": "inc-20260802T093855Z-564969fc5dfe",
+      "score": 300,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "home.cnyps.es",
+        "name": "home.cnyps.es"
+      },
+      "severity": "critical"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_event_path": "docs/obsidian/BETTY/SKYNET/Eventos/Evento-20260802T093859533446Z-home-cnyps-es-45-148-10-62-inc-20260802t093855z-564969fc5dfe.md"
+}

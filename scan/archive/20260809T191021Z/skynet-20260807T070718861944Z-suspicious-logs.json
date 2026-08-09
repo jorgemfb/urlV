@@ -1,0 +1,72 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-07T07:07:24Z",
+  "incident_count": 1,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "45.148.10.120",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T07:07:18Z",
+      "decision": {
+        "action": "record_only",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T070718Z-5bc4ab4a3eea",
+          "event_type": "http_probe",
+          "http": {
+            "host": "www.cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.git/config",
+            "status": 301
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "45.148.10.120",
+            "remote_port": 9811
+          },
+          "observed_at": "2026-08-07T07:07:18Z",
+          "score_delta": 20,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "www.cnyps.es",
+            "name": "www.cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 1,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786086438.3538806,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"162.159.113.156\",\"remote_port\":\"9811\",\"client_ip\":\"45.148.10.120\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.cnyps.es\",\"uri\":\"/.git/config\",\"headers\":{\"Cdn-Loop\":[\"cloudflare; loops=1\"],\"X-Forwarded-Proto\":[\"https\"],\"Accept-Encoding\":[\"gzip, br\"],\"Accept-Charset\":[\"utf-8\"],\"Cf-Connecting-Ip\":[\"45.148.10.120\"],\"X-Forwarded-For\":[\"45.148.10.120\"],\"Cf-Ipcountry\":[\"NL\"],\"Cf-Visitor\":[\"{\\\"scheme\\\":\\\"https\\\"}\"],\"User-Agent\":[\"Mozilla/5.0 (Macintosh; Intel Mac OS X 11_6_6; de) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.2 Safari/605.1.15\"],\"Cf-Ray\":[\"a274718e9b305a40-AMS\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"h2\",\"server_name\":\"www.cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000083569,\"size\":0,\"status\":301,\"resp_headers\":{\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Location\":[\"https://cnyps.es/.git/config\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T070718861944Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "acf0a785139dde5acb9a4f75b7aab970f0af53fac536f91d99f78636f7156392"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T070718Z-cd9a82f055b7",
+      "score": 20,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "www.cnyps.es",
+        "name": "www.cnyps.es"
+      },
+      "severity": "info",
+      "updated_at": "2026-08-07T07:07:18Z"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_run_dir": "data/state/live-monitor/runs/20260807T070718861944Z"
+}

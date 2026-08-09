@@ -1,0 +1,92 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-07T09:21:20Z",
+  "incident_count": 1,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "199.195.253.156",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T09:21:06Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T092106Z-3b080b488182",
+          "event_type": "suricata_signature",
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "199.195.253.156",
+            "remote_port": 51750
+          },
+          "observed_at": "2026-08-07T09:21:06Z",
+          "score_delta": 50,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "BETTY",
+            "name": "reverse-proxy"
+          },
+          "severity": "medium",
+          "source_kind": "suricata",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 1,
+            "line_redacted": "{\"timestamp\":\"2026-08-07T11:21:06.405650+0200\",\"flow_id\":616354462751331,\"in_iface\":\"enp1s0\",\"event_type\":\"alert\",\"src_ip\":\"199.195.253.156\",\"src_port\":51750,\"dest_ip\":\"192.168.1.100\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"metadata\":{\"flowbits\":[\"ET.TorIP\"]},\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2520065,\"rev\":6332,\"signature\":\"ET TOR Known Tor Exit Node Traffic group 66\",\"category\":\"Misc Attack\",\"severity\":2,\"metadata\":{\"affected_product\":[\"Any\"],\"attack_target\":[\"Any\"],\"created_at\":[\"2008_12_01\"],\"deployment\":[\"Perimeter\"],\"signature_severity\":[\"Informational\"],\"tag\":[\"TOR\"],\"updated_at\":[\"2026_07_31\"]}},\"direction\":\"to_server\",\"flow\":{\"pkts_toserver\":1,\"pkts_toclient\":0,\"bytes_toserver\":74,\"bytes_toclient\":0,\"start\":\"2026-08-07T11:21:06.405650+0200\",\"src_ip\":\"199.195.253.156\",\"dest_ip\":\"192.168.1.100\",\"src_port\":51750,\"dest_port\":443}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T092110880364Z/inputs/suricata-eve.jsonl",
+            "raw_sha256": "3c6b69e3f56297e317988ed182032e10bdf7b5e9b82361340717d566d25a6df7"
+          }
+        },
+        {
+          "event_id": "evt-20260807T092106Z-1601d33c56ba",
+          "event_type": "suricata_signature",
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "199.195.253.156",
+            "remote_port": 51750
+          },
+          "observed_at": "2026-08-07T09:21:06Z",
+          "score_delta": 50,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "BETTY",
+            "name": "reverse-proxy"
+          },
+          "severity": "medium",
+          "source_kind": "suricata",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 2,
+            "line_redacted": "{\"timestamp\":\"2026-08-07T11:21:06.405650+0200\",\"flow_id\":616354462751331,\"in_iface\":\"enp1s0\",\"event_type\":\"alert\",\"src_ip\":\"199.195.253.156\",\"src_port\":51750,\"dest_ip\":\"192.168.1.100\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"metadata\":{\"flowbits\":[\"ET.TorIP\"]},\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2522065,\"rev\":6332,\"signature\":\"ET TOR Known Tor Relay/Router (Not Exit) Node Traffic group 66\",\"category\":\"Misc Attack\",\"severity\":2,\"metadata\":{\"affected_product\":[\"Any\"],\"attack_target\":[\"Any\"],\"created_at\":[\"2008_12_01\"],\"deployment\":[\"Perimeter\"],\"signature_severity\":[\"Informational\"],\"tag\":[\"TOR\"],\"updated_at\":[\"2026_07_31\"]}},\"direction\":\"to_server\",\"flow\":{\"pkts_toserver\":1,\"pkts_toclient\":0,\"bytes_toserver\":74,\"bytes_toclient\":0,\"start\":\"2026-08-07T11:21:06.405650+0200\",\"src_ip\":\"199.195.253.156\",\"dest_ip\":\"192.168.1.100\",\"src_port\":51750,\"dest_port\":443}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T092110880364Z/inputs/suricata-eve.jsonl",
+            "raw_sha256": "d12a9d511405885a029126bf901055c95394c952c8514eb90cbacfe5031833f1"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T092106Z-9c950f107663",
+      "score": 100,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "BETTY",
+        "name": "reverse-proxy"
+      },
+      "severity": "high",
+      "updated_at": "2026-08-07T09:21:06Z"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_run_dir": "data/state/live-monitor/runs/20260807T092110880364Z"
+}

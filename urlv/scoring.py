@@ -28,7 +28,11 @@ def calculate_trust_score(
     blacklist_hits: list[dict[str, Any]],
     score_components: list[ScoreComponent | dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    pct = (score / max_score * 100) if max_score else 0
+    base_score = max(score, 0)
+    base_max = max(max_score, 0)
+    external_score = max(optional_score, 0)
+    external_max = max(optional_max_score, 0)
+    pct = (base_score / base_max * 100) if base_max else 0
     rating = "NO CONFIABLE"
     if pct >= 80:
         rating = "MUY CONFIABLE"
@@ -52,17 +56,17 @@ def calculate_trust_score(
 
     return {
         "score_version": 2,
-        "score": score,
-        "max": max_score,
+        "score": base_score,
+        "max": base_max,
         "percentage": round(pct, 1),
         "rating": rating,
         "verdict": verdict,
         "blacklisted": critical_blacklist,
         "blacklist_hits": list(blacklist_hits),
-        "optional_score": optional_score,
-        "optional_max": optional_max_score,
-        "combined_score": score + optional_score,
-        "combined_max": max_score + optional_max_score,
+        "optional_score": external_score,
+        "optional_max": external_max,
+        "combined_score": base_score,
+        "combined_max": base_max,
         "skipped_checks": list(skipped_checks),
         "score_breakdown": breakdown,
     }

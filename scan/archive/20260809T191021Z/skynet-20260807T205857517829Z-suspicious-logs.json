@@ -1,0 +1,66 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-07T20:59:09Z",
+  "incident_count": 1,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "34.234.82.70",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T20:58:52Z",
+      "decision": {
+        "action": "observe_source",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T205852Z-2458f98cf6dd",
+          "event_type": "suricata_signature",
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.234.82.70",
+            "remote_port": 17488
+          },
+          "observed_at": "2026-08-07T20:58:52Z",
+          "score_delta": 50,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "BETTY",
+            "name": "reverse-proxy"
+          },
+          "severity": "medium",
+          "source_kind": "suricata",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 6,
+            "line_redacted": "{\"timestamp\":\"2026-08-07T22:58:52.621993+0200\",\"flow_id\":1264065328011100,\"in_iface\":\"enp1s0\",\"event_type\":\"alert\",\"src_ip\":\"34.234.82.70\",\"src_port\":17488,\"dest_ip\":\"192.168.1.100\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2403332,\"rev\":110646,\"signature\":\"ET CINS Active Threat Intelligence Poor Reputation IP group 33\",\"category\":\"Misc Attack\",\"severity\":2,\"metadata\":{\"affected_product\":[\"Any\"],\"attack_target\":[\"Any\"],\"created_at\":[\"2013_10_08\"],\"deployment\":[\"Perimeter\"],\"signature_severity\":[\"Major\"],\"tag\":[\"CINS\"],\"updated_at\":[\"2026_07_31\"]}},\"direction\":\"to_server\",\"flow\":{\"pkts_toserver\":1,\"pkts_toclient\":0,\"bytes_toserver\":74,\"bytes_toclient\":0,\"start\":\"2026-08-07T22:58:52.621993+0200\",\"src_ip\":\"34.234.82.70\",\"dest_ip\":\"192.168.1.100\",\"src_port\":17488,\"dest_port\":443}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T205857517829Z/inputs/suricata-eve.jsonl",
+            "raw_sha256": "398c2f840759eb184aa190d05bd44bdc37eeca6a76cd12d2330e4b9b1e5012f6"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T205852Z-d8971dd469f5",
+      "score": 50,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "BETTY",
+        "name": "reverse-proxy"
+      },
+      "severity": "low",
+      "updated_at": "2026-08-07T20:58:52Z"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_run_dir": "data/state/live-monitor/runs/20260807T205857517829Z"
+}

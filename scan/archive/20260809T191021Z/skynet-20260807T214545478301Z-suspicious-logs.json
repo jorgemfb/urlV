@@ -1,0 +1,488 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-07T21:45:56Z",
+  "incident_count": 1,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "34.186.27.151",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T21:45:41Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T214541Z-e8a4dcf50bd1",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/./tailwind.config.mjs",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14830
+          },
+          "observed_at": "2026-08-07T21:45:41Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 1,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139141.558768,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14830\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/./tailwind.config.mjs\",\"headers\":{\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.003562302,\"size\":169,\"status\":404,\"resp_headers\":{\"Date\":[\"Fri, 07 Aug 2026 21:45:41 GMT\"],\"Content-Encoding\":[\"gzip\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"Server\":[\"nginx\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Vary\":[\"Accept-Encoding\"],\"Via\":[\"1.1 Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Robots-Tag\":[\"noindex, nofollow\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "7e1e88da51dc40c88d0f9f66d62c08ff881c8bbae639d3f52db60b9e8b15faf0"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214541Z-4bd47e58fa71",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/./tailwind.config.js",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14834
+          },
+          "observed_at": "2026-08-07T21:45:41Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 2,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139141.5740387,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14834\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/./tailwind.config.js\",\"headers\":{\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"],\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.001145931,\"size\":169,\"status\":404,\"resp_headers\":{\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Server\":[\"nginx\"],\"Date\":[\"Fri, 07 Aug 2026 21:45:41 GMT\"],\"Content-Encoding\":[\"gzip\"],\"Vary\":[\"Accept-Encoding\"],\"Via\":[\"1.1 Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Referrer-Policy\":[\"no-referrer\"],\"Content-Type\":[\"text/html; charset=utf-8\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "d5d14cf1bf14236ba247c4df15e2d664f5b4a29ac3d9890ad5445b084c23b473"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-9757fb965bae",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.git/config",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14838
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 20,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 3,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9293058,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14838\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.git/config\",\"headers\":{\"Accept-Language\":[\"en-US,en;q=0.9\"],\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"Mozilla/5.0 (compatible; Amazonbot/0.1; +https://developer.amazon.com/support/amazonbot)\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.00015442,\"size\":0,\"status\":404,\"resp_headers\":{\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"Content-Type\":[]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "7c451b4cba05676b544e75bf480fa8907c6492301f83e7bca41a33f3fa23c2de"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-03475a6a7add",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.git/HEAD",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14844
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 20,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 4,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9496617,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14844\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.git/HEAD\",\"headers\":{\"User-Agent\":[\"Mozilla/5.0 (compatible; Amazonbot/0.1; +https://developer.amazon.com/support/amazonbot)\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"],\"Accept-Encoding\":[\"gzip\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000083886,\"size\":0,\"status\":404,\"resp_headers\":{\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Content-Type\":[],\"Server\":[\"Caddy\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "cfe3eabc1772f910ef0ed67c518f2690cbd8fd10863c7225f925e51a0a04572c"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-fbfbef680866",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.aws/credentials",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14860
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 5,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9508793,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14860\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.aws/credentials\",\"headers\":{\"User-Agent\":[\"Mozilla/5.0 (compatible; Amzn-SearchBot/1.0; +https://developer.amazon.com/support/amazonbot)\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"],\"Accept-Encoding\":[\"gzip\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.001329225,\"size\":146,\"status\":404,\"resp_headers\":{\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Server\":[\"nginx\"],\"Date\":[\"Fri, 07 Aug 2026 21:45:43 GMT\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Content-Length\":[\"146\"],\"Via\":[\"1.1 Caddy\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "247ce0bd52fc4fd3a09e3e26ea7fb2d5cd661608aacd805d74f77f0c382f9efc"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-e1a33ff5510c",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.github/.env",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14858
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 20,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 6,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9539595,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14858\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.github/.env\",\"headers\":{\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ChatGPT-User/1.0; +https://openai.com/bot)\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.001030083,\"size\":146,\"status\":404,\"resp_headers\":{\"Content-Type\":[\"text/html; charset=utf-8\"],\"Via\":[\"1.1 Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Date\":[\"Fri, 07 Aug 2026 21:45:43 GMT\"],\"Content-Length\":[\"146\"],\"Referrer-Policy\":[\"no-referrer\"],\"Server\":[\"nginx\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "1f69b66e82032a800fd157ef6366a76f97d13453b9f60d080652ed75742e7fd3"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-f7223c1b0003",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.git-credentials",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14854
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 7,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9554489,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14854\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.git-credentials\",\"headers\":{\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000881442,\"size\":146,\"status\":404,\"resp_headers\":{\"Via\":[\"1.1 Caddy\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Date\":[\"Fri, 07 Aug 2026 21:45:43 GMT\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Server\":[\"nginx\"],\"Content-Length\":[\"146\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "fec15605416d5c0a1d7527a8816b7c05088afe9e6094d6d50f1cac9a3bf12c71"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-524cea462b7f",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/root/.aws/credentials",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14874
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 8,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9596646,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14874\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/root/.aws/credentials\",\"headers\":{\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"],\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"Mozilla/5.0 (compatible; Amazonbot/0.1; +https://developer.amazon.com/support/amazonbot)\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000879895,\"size\":146,\"status\":404,\"resp_headers\":{\"Via\":[\"1.1 Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Date\":[\"Fri, 07 Aug 2026 21:45:43 GMT\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"Server\":[\"nginx\"],\"Content-Length\":[\"146\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "5962757b893a98854036d54c0d4baa17837a5da2e865141388bbd9561c578c58"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-87eac0c82831",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.aws/config",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14864
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 9,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9621706,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14864\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.aws/config\",\"headers\":{\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"Mozilla/5.0 (compatible; Amzn-SearchBot/1.0; +https://developer.amazon.com/support/amazonbot)\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000794633,\"size\":146,\"status\":404,\"resp_headers\":{\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Content-Length\":[\"146\"],\"Server\":[\"nginx\"],\"Via\":[\"1.1 Caddy\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Date\":[\"Fri, 07 Aug 2026 21:45:43 GMT\"],\"Content-Type\":[\"text/html; charset=utf-8\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "12d938624c026c0f2bcf66739cfb23d9ac002866a17540919ce6a8ada72a521e"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-ad69d92ff201",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.gcloud/credentials.json",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14930
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 10,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9632177,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14930\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.gcloud/credentials.json\",\"headers\":{\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.001135441,\"size\":146,\"status\":404,\"resp_headers\":{\"Via\":[\"1.1 Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Date\":[\"Fri, 07 Aug 2026 21:45:43 GMT\"],\"Content-Length\":[\"146\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Server\":[\"nginx\"],\"Content-Type\":[\"text/html; charset=utf-8\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "306551b38f4943c0463f7728979aece24ad389430d472ad0e4fd6f9c0b26b390"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-1d7aabcf97da",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.azure/credentials",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14946
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 13,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9681747,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14946\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.azure/credentials\",\"headers\":{\"User-Agent\":[\"Mozilla/5.0 (compatible; Amazonbot/0.1; +https://developer.amazon.com/support/amazonbot)\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"],\"Accept-Encoding\":[\"gzip\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.001722523,\"size\":146,\"status\":404,\"resp_headers\":{\"Content-Type\":[\"text/html; charset=utf-8\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"Server\":[\"nginx\"],\"Content-Length\":[\"146\"],\"Via\":[\"1.1 Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Date\":[\"Fri, 07 Aug 2026 21:45:43 GMT\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "7cf4ba3132abd3a31b81d97b85d070f2ae3c352108cb527455deeb32dc719acd"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-6a77beb2af9c",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/root/.aws/config",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14876
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 15,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9687042,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14876\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/root/.aws/config\",\"headers\":{\"User-Agent\":[\"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"],\"Accept-Encoding\":[\"gzip\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.001037052,\"size\":146,\"status\":404,\"resp_headers\":{\"Content-Length\":[\"146\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"Server\":[\"nginx\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Via\":[\"1.1 Caddy\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Date\":[\"Fri, 07 Aug 2026 21:45:43 GMT\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "e3206f9691918e987de737a0985379293bb69c576d340d115e943ed54a050b82"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-dec3a0580649",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.docker/config.json",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14936
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 16,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9722567,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14936\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.docker/config.json\",\"headers\":{\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"],\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ChatGPT-User/1.0; +https://openai.com/bot)\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000734694,\"size\":146,\"status\":404,\"resp_headers\":{\"Date\":[\"Fri, 07 Aug 2026 21:45:43 GMT\"],\"Via\":[\"1.1 Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Content-Type\":[\"text/html; charset=utf-8\"],\"Content-Length\":[\"146\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"Server\":[\"nginx\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "d2692c100fc8baf4ebe424a7148b74b525b2f5e601f2b6db2bb1a81607bff2bc"
+          }
+        },
+        {
+          "event_id": "evt-20260807T214543Z-41923cce3c1d",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.gcloud/credentials",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "34.186.27.151",
+            "remote_port": 14924
+          },
+          "observed_at": "2026-08-07T21:45:43Z",
+          "score_delta": 15,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 17,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786139143.9734309,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"34.186.27.151\",\"remote_port\":\"14924\",\"client_ip\":\"34.186.27.151\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.gcloud/credentials\",\"headers\":{\"Accept-Encoding\":[\"gzip\"],\"User-Agent\":[\"Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)\"],\"Accept\":[\"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\"],\"Accept-Language\":[\"en-US,en;q=0.9\"]},\"tls\":{\"resumed\":true,\"version\":772,\"cipher_suite\":4865,\"proto\":\"\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000770134,\"size\":146,\"status\":404,\"resp_headers\":{\"Via\":[\"1.1 Caddy\"],\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Content-Length\":[\"146\"],\"Server\":[\"nginx\"],\"Date\":[\"Fri, 07 Aug 2026 21:45:43 GMT\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"],\"X-Content-Type-Options\":[\"nosniff\"],\"Content-Type\":[\"text/html; charset=utf-8\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T214545478301Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "73a2df812cf0351ed4816f2623cbeb88e917684bec2628e168e010653fa3b6c3"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T214541Z-610d18c452cd",
+      "score": 225,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "cnyps.es",
+        "name": "cnyps.es"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-07T21:45:43Z"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_run_dir": "data/state/live-monitor/runs/20260807T214545478301Z"
+}

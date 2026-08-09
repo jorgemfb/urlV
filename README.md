@@ -1,9 +1,11 @@
 # urlV
 
-CLI en Python para analizar la confianza básica de una URL. Combina señales locales
+CLI en Python para analizar la confianza básica de una URL o una IP. Combina señales locales
 como SSL, WHOIS, redirecciones, cabeceras, contenido y DNS con fuentes externas
-opcionales como Google Safe Browsing, VirusTotal, Shodan, ZoomEye, URLhaus,
-OpenPhish, PhishTank y un dataset local de Project Sonar.
+opcionales como Google Safe Browsing, VirusTotal, urlscan.io, Shodan, Censys,
+Netlas, URLhaus, OpenPhish, PhishTank, StevenBlack hosts, Spamhaus DBL y un
+dataset local de Project Sonar. Para IPs añade geolocalizacion, reputacion de
+abuso, exposicion de servicios y una clasificacion conservadora de actividad.
 
 ## Instalación
 
@@ -21,6 +23,10 @@ omiten y se muestran como no concluyentes.
 ```bash
 ./.venv/bin/python main.py example.com
 ./.venv/bin/python main.py example.com --verbose
+./.venv/bin/python main.py example.com --offline
+./.venv/bin/python main.py --scan 8.8.8.8
+./.venv/bin/python main.py --scan 8.8.8.8 --offline
+./.venv/bin/python main.py --scan 8.8.8.8 --scan-dir ./scan
 ./.venv/bin/python main.py example.com --output json --output-dir /tmp/urlv-report
 ./.venv/bin/python main.py example.com --output html --output-dir /tmp/urlv-report
 ./.venv/bin/python main.py --query --limit 5
@@ -30,13 +36,41 @@ omiten y se muestran como no concluyentes.
 Los análisis nuevos se guardan en `trust_analysis.db`, que es un artefacto local
 ignorado por Git.
 
+`--scan IP` analiza una direccion IP sin cambiar el flujo de analisis de URLs.
+Primero hace una auditoria propia con las herramientas locales disponibles
+(`whois`, `dig`, `ping`, `tracepath`/`traceroute`, `nmap`) y timeouts cortos.
+Luego usa el log que haya en la carpeta `scan/` del proyecto, o la ruta indicada
+con `--scan-dir`, buscando actividad de esa IP en logs tipo access/error/auth.
+Tras la auditoria mueve los logs revisados a `scan/archive/<timestamp>/`,
+preservando subcarpetas, para que el siguiente scan no repita los mismos eventos.
+La intencion real no se atribuye de forma absoluta: se reporta como inferencia
+con confianza, senales, resumen operativo, resumen informativo y conclusiones.
+
+Cada ejecucion de `--scan` guarda sus conclusiones en SQLite, tabla
+`ip_scan_conclusions`, dentro de `trust_analysis.db`. El JSON completo queda en
+`raw_data` para auditoria local.
+
+`--offline` omite APIs y feeds externos como Google Safe Browsing, URLhaus,
+OpenPhish, PhishTank, StevenBlack hosts, Spamhaus DBL, urlscan.io, VirusTotal,
+Shodan, Censys, Netlas, AbuseIPDB y geolocalizacion IP. Los checks omitidos se
+marcan como no concluyentes y no penalizan el score base.
+
 ## Variables de entorno
 
 - `GOOGLE_SAFE_BROWSING_API_KEY`: activa Google Safe Browsing.
-- `VIRUSTOTAL_API_KEY`: activa VirusTotal cuando el score queda en zona media o
-  cuando se usa `--virustotal`.
+- `URLHAUS_AUTH_KEY`: activa URLhaus con la API autenticada de abuse.ch.
+- `VIRUSTOTAL_API_KEY`: activa VirusTotal en todos los análisis online.
+- `URLSCAN_API_KEY`: activa búsqueda histórica en urlscan.io Search API. No
+  envía escaneos nuevos.
 - `SHODAN_API_KEY`: activa consulta por IP en Shodan.
-- `ZOOMEYE_API_KEY`: activa consulta por IP en ZoomEye.
+- `CENSYS_API_TOKEN`: activa consulta de host por IP en Censys Platform API.
+- `CENSYS_ORGANIZATION_ID`: opcional; se envía como `X-Organization-ID`.
+- `NETLAS_API_KEY`: activa consulta de host en Netlas Host Info API.
+- `ABUSEIPDB_API_KEY`: activa reputacion de abuso por IP en AbuseIPDB.
+- `PHISHTANK_ENABLED=1`: activa PhishTank. Por defecto queda apagado para no
+  reportarlo como fuente omitida si no se usa.
+- `SPAMHAUS_DBL_ENABLED=1`: activa consultas DNS a Spamhaus DBL. Déjalo en `0`
+  salvo que aceptes sus condiciones de uso/fair use.
 
 ## Seguridad de secretos
 
@@ -68,8 +102,24 @@ El score base usa señales locales y solo penaliza evidencias aplicables:
   cadenas largas, degradación de HTTPS a HTTP o saltos opacos entre dominios.
 
 Las fuentes externas se muestran separadas. Una coincidencia crítica en
-blacklists, Google Safe Browsing o VirusTotal fuerza `verdict: PELIGROSA`,
-aunque el score base sea alto. La ausencia de API key no baja el score base.
+blacklists, Google Safe Browsing, URLhaus, urlscan.io o VirusTotal fuerza
+`verdict: PELIGROSA`, aunque el score base sea alto. La ausencia de API key no
+baja el score base.
+
+StevenBlack hosts y Spamhaus DBL se tratan como señales de reputación con
+severidad `warning`: se muestran en `blacklist_hits`, pero no fuerzan por sí
+solas `verdict: PELIGROSA`.
+
+Estados del JSON:
+
+- `ok`: check ejecutado sin señales negativas relevantes.
+- `warning`: señal mejorable o sospecha débil que requiere revisión.
+- `danger`: evidencia fuerte dentro de un check ejecutado.
+- `detected`: normalización de una coincidencia en fuente de reputación.
+- `skipped`: check omitido por falta de clave, modo offline, fallo de red o
+  dataset local no disponible.
+- `not_found`: fuente consultada sin coincidencias.
+- `error`: fallo técnico en una señal base que sí forma parte del análisis.
 
 ## Estructura
 

@@ -1,0 +1,120 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-07T19:42:47Z",
+  "incident_count": 2,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "185.93.89.147",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T19:42:34Z",
+      "decision": {
+        "action": "observe_source",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T194234Z-8d97a7b05682",
+          "event_type": "suricata_signature",
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "185.93.89.147",
+            "remote_port": 40452
+          },
+          "observed_at": "2026-08-07T19:42:34Z",
+          "score_delta": 50,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "BETTY",
+            "name": "reverse-proxy"
+          },
+          "severity": "medium",
+          "source_kind": "suricata",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 18,
+            "line_redacted": "{\"timestamp\":\"2026-08-07T21:42:34.450798+0200\",\"flow_id\":810266435077828,\"in_iface\":\"enp1s0\",\"event_type\":\"alert\",\"src_ip\":\"185.93.89.147\",\"src_port\":40452,\"dest_ip\":\"192.168.1.100\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"metadata\":{\"flowbits\":[\"ET.Evil\",\"ET.DROPIP\"]},\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2400036,\"rev\":4785,\"signature\":\"ET DROP Spamhaus DROP Listed Traffic Inbound group 37\",\"category\":\"Misc Attack\",\"severity\":2,\"metadata\":{\"affected_product\":[\"Any\"],\"attack_target\":[\"Any\"],\"created_at\":[\"2010_12_30\"],\"deployment\":[\"Perimeter\"],\"signature_severity\":[\"Minor\"],\"tag\":[\"Dshield\"],\"updated_at\":[\"2026_07_31\"]}},\"direction\":\"to_server\",\"flow\":{\"pkts_toserver\":1,\"pkts_toclient\":0,\"bytes_toserver\":74,\"bytes_toclient\":0,\"start\":\"2026-08-07T21:42:34.450798+0200\",\"src_ip\":\"185.93.89.147\",\"dest_ip\":\"192.168.1.100\",\"src_port\":40452,\"dest_port\":443}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T194234972049Z/inputs/suricata-eve.jsonl",
+            "raw_sha256": "3dcba884fa369583ad2a358b6b14c9fa0a5d5dfb5df26cae5d1f739b24eb6fe3"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T194234Z-2a82eb20b5a4",
+      "score": 50,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "BETTY",
+        "name": "reverse-proxy"
+      },
+      "severity": "low",
+      "updated_at": "2026-08-07T19:42:34Z"
+    },
+    {
+      "attacker": {
+        "ip": "185.93.89.147",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T19:42:34Z",
+      "decision": {
+        "action": "record_only",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T194234Z-9303366c8f85",
+          "event_type": "http_probe",
+          "http": {
+            "host": "cnyps.es",
+            "method": "GET",
+            "path_redacted": "/.git/config",
+            "status": 404
+          },
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "185.93.89.147",
+            "remote_port": 40452
+          },
+          "observed_at": "2026-08-07T19:42:34Z",
+          "score_delta": 20,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "cnyps.es",
+            "name": "cnyps.es"
+          },
+          "severity": "low",
+          "source_kind": "reverse_proxy",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 1,
+            "line_redacted": "{\"level\":\"info\",\"ts\":1786131754.5537848,\"logger\":\"http.log.access.log4\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"185.93.89.147\",\"remote_port\":\"40452\",\"client_ip\":\"185.93.89.147\",\"proto\":\"HTTP/1.1\",\"method\":\"GET\",\"host\":\"cnyps.es\",\"uri\":\"/.git/config\",\"headers\":{\"User-Agent\":[\"Mozilla/5.0 (compatible; GitFinder/1.0)\"],\"Accept\":[\"*/*\"]},\"tls\":{\"resumed\":false,\"version\":772,\"cipher_suite\":4865,\"proto\":\"http/1.1\",\"server_name\":\"cnyps.es\",\"ech\":false}},\"bytes_read\":0,\"user_id\":\"\",\"duration\":0.000056805,\"size\":0,\"status\":404,\"resp_headers\":{\"Permissions-Policy\":[\"interest-cohort=()\"],\"Referrer-Policy\":[\"no-referrer\"],\"X-Content-Type-Options\":[\"nosniff\"],\"X-Robots-Tag\":[\"noindex, nofollow\"],\"Content-Type\":[],\"Server\":[\"Caddy\"],\"Alt-Svc\":[\"h3=\\\":443\\\"; ma=2592000\"]}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T194234972049Z/inputs/caddy-access.combined.jsonl",
+            "raw_sha256": "a8da77a1dde6ac09221eca96df8e5b65e83c5c2eded6586400313eac989e3540"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T194234Z-cd084d00925b",
+      "score": 20,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "cnyps.es",
+        "name": "cnyps.es"
+      },
+      "severity": "info",
+      "updated_at": "2026-08-07T19:42:34Z"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_run_dir": "data/state/live-monitor/runs/20260807T194234972049Z"
+}

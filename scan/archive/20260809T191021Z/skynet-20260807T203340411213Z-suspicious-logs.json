@@ -1,0 +1,92 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-07T20:33:56Z",
+  "incident_count": 1,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "80.66.83.43",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T20:33:38Z",
+      "decision": {
+        "action": "observe_source",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T203338Z-6d69cb5e38a3",
+          "event_type": "port_scan",
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "80.66.83.43",
+            "remote_port": 65312
+          },
+          "observed_at": "2026-08-07T20:33:38Z",
+          "score_delta": 25,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "BETTY",
+            "name": "reverse-proxy"
+          },
+          "severity": "low",
+          "source_kind": "suricata",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 5,
+            "line_redacted": "{\"timestamp\":\"2026-08-07T22:33:38.036694+0200\",\"flow_id\":531771625343500,\"in_iface\":\"enp1s0\",\"event_type\":\"alert\",\"src_ip\":\"80.66.83.43\",\"src_port\":65312,\"dest_ip\":\"192.168.1.100\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2023753,\"rev\":4,\"signature\":\"ET SCAN MS Terminal Server Traffic on Non-standard Port\",\"category\":\"Attempted Information Leak\",\"severity\":2,\"metadata\":{\"affected_product\":[\"Microsoft_Terminal_Server_RDP\"],\"attack_target\":[\"Server\"],\"confidence\":[\"Medium\"],\"created_at\":[\"2017_01_23\"],\"deployment\":[\"Perimeter\"],\"performance_impact\":[\"Low\"],\"signature_severity\":[\"Major\"],\"updated_at\":[\"2024_03_07\"]}},\"direction\":\"to_server\",\"flow\":{\"pkts_toserver\":3,\"pkts_toclient\":1,\"bytes_toserver\":227,\"bytes_toclient\":66,\"start\":\"2026-08-07T22:33:37.975780+0200\",\"src_ip\":\"80.66.83.43\",\"dest_ip\":\"192.168.1.100\",\"src_port\":65312,\"dest_port\":443}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T203340411213Z/inputs/suricata-eve.jsonl",
+            "raw_sha256": "40e9c8c7241c821da6ecb13c26ca0a75870a947f5b26952a1dd8efcca02e165c"
+          }
+        },
+        {
+          "event_id": "evt-20260807T203338Z-627a96aa3e19",
+          "event_type": "port_scan",
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "80.66.83.43",
+            "remote_port": 65312
+          },
+          "observed_at": "2026-08-07T20:33:38Z",
+          "score_delta": 25,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "BETTY",
+            "name": "reverse-proxy"
+          },
+          "severity": "low",
+          "source_kind": "suricata",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 6,
+            "line_redacted": "{\"timestamp\":\"2026-08-07T22:33:38.097424+0200\",\"flow_id\":531771625343500,\"in_iface\":\"enp1s0\",\"event_type\":\"alert\",\"src_ip\":\"80.66.83.43\",\"src_port\":65312,\"dest_ip\":\"192.168.1.100\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2023753,\"rev\":4,\"signature\":\"ET SCAN MS Terminal Server Traffic on Non-standard Port\",\"category\":\"Attempted Information Leak\",\"severity\":2,\"metadata\":{\"affected_product\":[\"Microsoft_Terminal_Server_RDP\"],\"attack_target\":[\"Server\"],\"confidence\":[\"Medium\"],\"created_at\":[\"2017_01_23\"],\"deployment\":[\"Perimeter\"],\"performance_impact\":[\"Low\"],\"signature_severity\":[\"Major\"],\"updated_at\":[\"2024_03_07\"]}},\"direction\":\"to_server\",\"flow\":{\"pkts_toserver\":5,\"pkts_toclient\":3,\"bytes_toserver\":347,\"bytes_toclient\":174,\"start\":\"2026-08-07T22:33:37.975780+0200\",\"src_ip\":\"80.66.83.43\",\"dest_ip\":\"192.168.1.100\",\"src_port\":65312,\"dest_port\":443}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T203340411213Z/inputs/suricata-eve.jsonl",
+            "raw_sha256": "2567964a6ae31dae34e97fd255a091c7b851be21900bd15271a2e7d0e8216098"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T203338Z-90080e88a6b4",
+      "score": 50,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "BETTY",
+        "name": "reverse-proxy"
+      },
+      "severity": "low",
+      "updated_at": "2026-08-07T20:33:38Z"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_run_dir": "data/state/live-monitor/runs/20260807T203340411213Z"
+}

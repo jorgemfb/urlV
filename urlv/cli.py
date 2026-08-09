@@ -7,27 +7,47 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from rich.console import Console
+from rich.table import Table
 
 from urlv.analyzer import WebsiteTrustAnalyzer
-from urlv.render import export_html, export_json, print_safe_tips
-from urlv.storage import default_db_path
+from urlv.ip_analyzer import IPTrustAnalyzer
+from urlv.render import export_html, export_json, print_ip_summary, print_safe_tips
+from urlv.storage import default_db_path, save_ip_scan_conclusions
 
 console = Console()
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
+def positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("debe ser un entero positivo") from exc
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("debe ser 1 o mayor")
+    return parsed
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Trust Analyzer v5.1")
+    parser = argparse.ArgumentParser(
+        prog="urlv",
+        description="Trust Analyzer v5.1",
+        epilog="Ejemplos: urlv ejemplo.com | urlv --scan 8.8.8.8 | urlv --query --domain ejemplo.com",
+    )
     parser.add_argument("url", nargs="?", help="URL a analizar")
+    parser.add_argument("--scan", metavar="IP", help="Analiza una IP en vez de una URL")
+    parser.add_argument("--scan-dir", default=str(PROJECT_ROOT / "scan"), help="Directorio scan con logs a auditar y archivar")
+    parser.add_argument("--logs-dir", help="Alias compatible de --scan-dir")
     parser.add_argument("--query", "-q", action="store_true", help="Consultar histórico en DB")
     parser.add_argument("--domain", "-d", type=str, help="Filtrar consulta por dominio")
-    parser.add_argument("--limit", "-l", type=int, default=10, help="Límite de resultados de consulta")
+    parser.add_argument("--limit", "-l", type=positive_int, default=10, help="Límite de resultados de consulta")
     parser.add_argument("--api-key", type=str, help="Google Safe Browsing API Key")
     parser.add_argument("--output", choices=["json", "html"], help="Exportar resultados")
     parser.add_argument("--output-dir", default=".", help="Directorio de salida para report.json/report.html")
     parser.add_argument("--safe-tips", action="store_true", help="Muestra el decálogo de seguridad")
     parser.add_argument("--verbose", "-v", action="store_true", help="Muestra progreso y detalles técnicos")
-    parser.add_argument("--virustotal", action="store_true", help="Fuerza VirusTotal si hay VIRUSTOTAL_API_KEY")
+    parser.add_argument("--virustotal", action="store_true", help="Compatibilidad: VirusTotal se consulta siempre si hay VIRUSTOTAL_API_KEY")
+    parser.add_argument("--offline", action="store_true", help="Omite APIs y feeds externos")
     return parser
 
 
@@ -44,6 +64,23 @@ def main(argv: list[str] | None = None) -> None:
         _print_query_results(WebsiteTrustAnalyzer.query_database(db_path, args.domain, args.limit))
         return
 
+    if args.scan:
+        try:
+            analyzer = IPTrustAnalyzer(
+                args.scan,
+                verbose=args.verbose,
+                offline=args.offline,
+                logs_dir=args.logs_dir or args.scan_dir,
+            )
+        except ValueError:
+            console.print(f"[red]❌ IP no válida:[/red] {args.scan}")
+            return
+        results = analyzer.analyze()
+        print_ip_summary(results, show_breakdown=args.verbose)
+        save_ip_scan_conclusions(db_path, results)
+        _export_results(args, results)
+        return
+
     url = args.url or input("Ingresa la URL a analizar: ").strip()
     if not url:
         console.print("[red]❌ Debes proporcionar una URL[/red]")
@@ -54,22 +91,25 @@ def main(argv: list[str] | None = None) -> None:
         args.api_key,
         verbose=args.verbose,
         force_virustotal=args.virustotal,
+        offline=args.offline,
     )
     results = analyzer.analyze()
     analyzer.print_rich_summary()
     analyzer.save_to_database(db_path)
-    _print_skipped_summary(results)
+    _export_results(args, results)
 
-    output_dir = Path(args.output_dir)
-    if args.output == "json":
-        path = export_json(results, output_dir)
-        console.print(f"[green]✅ Resultados exportados a {path}[/green]")
-    elif args.output == "html":
-        path = export_html(results, output_dir)
-        console.print(f"[green]✅ Resultados exportados a {path}[/green]")
 
-    console.print("\n[cyan]ℹ️ Para consultar análisis previos usa:[/cyan]")
-    console.print(f"   python main.py --query --domain {analyzer.domain}\n")
+def _export_results(args: argparse.Namespace, results: dict) -> None:
+    try:
+        output_dir = Path(args.output_dir).expanduser()
+        if args.output == "json":
+            path = export_json(results, output_dir)
+            console.print(f"[green]✅ Resultados exportados a {path}[/green]")
+        elif args.output == "html":
+            path = export_html(results, output_dir)
+            console.print(f"[green]✅ Resultados exportados a {path}[/green]")
+    except OSError as e:
+        console.print(f"[red]❌ No se pudo escribir en {args.output_dir}:[/red] {e}")
 
 
 def _print_query_results(results: list[tuple]) -> None:
@@ -77,17 +117,15 @@ def _print_query_results(results: list[tuple]) -> None:
     if not results:
         console.print("[yellow]⚠️ No se encontraron análisis previos en la DB[/yellow]")
         return
-    print(f"{'ID':<4} {'URL':<40} {'Fecha':<20} {'Score':<10} {'Rating':<15} {'Dominio':<25}")
-    print("=" * 120)
+    table = Table(show_header=True, header_style="bold cyan", expand=True)
+    table.add_column("ID", no_wrap=True)
+    table.add_column("URL", overflow="fold")
+    table.add_column("Fecha", no_wrap=True)
+    table.add_column("Score", no_wrap=True)
+    table.add_column("Rating", no_wrap=True)
+    table.add_column("Dominio", overflow="fold")
     for row in results:
         idv, url, date, score, maxs, _pct, rating, dom = row
         datef = date[:19] if date else "N/A"
-        print(f"{idv:<4} {url[:39]:<40} {datef:<20} {score}/{maxs:<8} {rating:<15} {dom:<25}")
-
-
-def _print_skipped_summary(results: dict) -> None:
-    skipped = results.get("trust_score", {}).get("skipped_checks", [])
-    if not skipped:
-        return
-    checks = ", ".join(item.get("check", "?") for item in skipped)
-    console.print(f"[yellow]⚠️ Checks omitidos:[/yellow] {checks}")
+        table.add_row(str(idv), str(url), datef, f"{score}/{maxs}", str(rating), str(dom))
+    console.print(table)

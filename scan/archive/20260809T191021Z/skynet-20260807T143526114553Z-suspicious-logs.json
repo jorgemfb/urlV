@@ -1,0 +1,162 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-07T14:35:42Z",
+  "incident_count": 3,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "204.76.203.214",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T14:35:24Z",
+      "decision": {
+        "action": "observe_source",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T143524Z-69b9ea26c547",
+          "event_type": "suricata_signature",
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "204.76.203.214",
+            "remote_port": 15484
+          },
+          "observed_at": "2026-08-07T14:35:24Z",
+          "score_delta": 50,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "BETTY",
+            "name": "reverse-proxy"
+          },
+          "severity": "medium",
+          "source_kind": "suricata",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 19,
+            "line_redacted": "{\"timestamp\":\"2026-08-07T16:35:24.247108+0200\",\"flow_id\":1342796158150955,\"in_iface\":\"enp1s0\",\"event_type\":\"alert\",\"src_ip\":\"204.76.203.214\",\"src_port\":15484,\"dest_ip\":\"192.168.1.100\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"metadata\":{\"flowbits\":[\"ET.Evil\",\"ET.DROPIP\"]},\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2400055,\"rev\":4785,\"signature\":\"ET DROP Spamhaus DROP Listed Traffic Inbound group 56\",\"category\":\"Misc Attack\",\"severity\":2,\"metadata\":{\"affected_product\":[\"Any\"],\"attack_target\":[\"Any\"],\"created_at\":[\"2010_12_30\"],\"deployment\":[\"Perimeter\"],\"signature_severity\":[\"Minor\"],\"tag\":[\"Dshield\"],\"updated_at\":[\"2026_07_31\"]}},\"direction\":\"to_server\",\"flow\":{\"pkts_toserver\":1,\"pkts_toclient\":0,\"bytes_toserver\":74,\"bytes_toclient\":0,\"start\":\"2026-08-07T16:35:24.247108+0200\",\"src_ip\":\"204.76.203.214\",\"dest_ip\":\"192.168.1.100\",\"src_port\":15484,\"dest_port\":443}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T143526114553Z/inputs/suricata-eve.jsonl",
+            "raw_sha256": "0fba070e99e984fd43fc7968cbc6761e2acdbb9b823c818f0fee7cf78552ec42"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T143524Z-87bd0dea9e5a",
+      "score": 50,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "BETTY",
+        "name": "reverse-proxy"
+      },
+      "severity": "low",
+      "updated_at": "2026-08-07T14:35:24Z"
+    },
+    {
+      "attacker": {
+        "ip": "204.76.203.221",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T14:35:24Z",
+      "decision": {
+        "action": "observe_source",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T143524Z-6423bd29a631",
+          "event_type": "suricata_signature",
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "204.76.203.221",
+            "remote_port": 29658
+          },
+          "observed_at": "2026-08-07T14:35:24Z",
+          "score_delta": 50,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "BETTY",
+            "name": "reverse-proxy"
+          },
+          "severity": "medium",
+          "source_kind": "suricata",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 18,
+            "line_redacted": "{\"timestamp\":\"2026-08-07T16:35:24.246399+0200\",\"flow_id\":1339753569540602,\"in_iface\":\"enp1s0\",\"event_type\":\"alert\",\"src_ip\":\"204.76.203.221\",\"src_port\":29658,\"dest_ip\":\"192.168.1.100\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"metadata\":{\"flowbits\":[\"ET.Evil\",\"ET.DROPIP\"]},\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2400055,\"rev\":4785,\"signature\":\"ET DROP Spamhaus DROP Listed Traffic Inbound group 56\",\"category\":\"Misc Attack\",\"severity\":2,\"metadata\":{\"affected_product\":[\"Any\"],\"attack_target\":[\"Any\"],\"created_at\":[\"2010_12_30\"],\"deployment\":[\"Perimeter\"],\"signature_severity\":[\"Minor\"],\"tag\":[\"Dshield\"],\"updated_at\":[\"2026_07_31\"]}},\"direction\":\"to_server\",\"flow\":{\"pkts_toserver\":1,\"pkts_toclient\":0,\"bytes_toserver\":74,\"bytes_toclient\":0,\"start\":\"2026-08-07T16:35:24.246399+0200\",\"src_ip\":\"204.76.203.221\",\"dest_ip\":\"192.168.1.100\",\"src_port\":29658,\"dest_port\":443}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T143526114553Z/inputs/suricata-eve.jsonl",
+            "raw_sha256": "8b3965cbcf213825a5ea41b73b186954db26c90cda057183a0a2b7b5cb721ef1"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T143524Z-3faf73cb99b9",
+      "score": 50,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "BETTY",
+        "name": "reverse-proxy"
+      },
+      "severity": "low",
+      "updated_at": "2026-08-07T14:35:24Z"
+    },
+    {
+      "attacker": {
+        "ip": "204.76.203.213",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T14:35:24Z",
+      "decision": {
+        "action": "observe_source",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T143524Z-cc286dbd3ba1",
+          "event_type": "suricata_signature",
+          "network": {
+            "local_port": 443,
+            "protocol": "tcp",
+            "remote_ip": "204.76.203.213",
+            "remote_port": 41948
+          },
+          "observed_at": "2026-08-07T14:35:24Z",
+          "score_delta": 50,
+          "service": {
+            "container": "reverse-proxy",
+            "domain": "BETTY",
+            "name": "reverse-proxy"
+          },
+          "severity": "medium",
+          "source_kind": "suricata",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 20,
+            "line_redacted": "{\"timestamp\":\"2026-08-07T16:35:24.335279+0200\",\"flow_id\":1158538896563616,\"in_iface\":\"enp1s0\",\"event_type\":\"alert\",\"src_ip\":\"204.76.203.213\",\"src_port\":41948,\"dest_ip\":\"192.168.1.100\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"metadata\":{\"flowbits\":[\"ET.Evil\",\"ET.DROPIP\"]},\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2400055,\"rev\":4785,\"signature\":\"ET DROP Spamhaus DROP Listed Traffic Inbound group 56\",\"category\":\"Misc Attack\",\"severity\":2,\"metadata\":{\"affected_product\":[\"Any\"],\"attack_target\":[\"Any\"],\"created_at\":[\"2010_12_30\"],\"deployment\":[\"Perimeter\"],\"signature_severity\":[\"Minor\"],\"tag\":[\"Dshield\"],\"updated_at\":[\"2026_07_31\"]}},\"direction\":\"to_server\",\"flow\":{\"pkts_toserver\":1,\"pkts_toclient\":0,\"bytes_toserver\":74,\"bytes_toclient\":0,\"start\":\"2026-08-07T16:35:24.335279+0200\",\"src_ip\":\"204.76.203.213\",\"dest_ip\":\"192.168.1.100\",\"src_port\":41948,\"dest_port\":443}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T143526114553Z/inputs/suricata-eve.jsonl",
+            "raw_sha256": "5f2decb1bc37030d70b9ce385ee88e7dfa32a1d166a8878e483739c349e3d916"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T143524Z-317e7bd3c327",
+      "score": 50,
+      "service": {
+        "container": "reverse-proxy",
+        "domain": "BETTY",
+        "name": "reverse-proxy"
+      },
+      "severity": "low",
+      "updated_at": "2026-08-07T14:35:24Z"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_run_dir": "data/state/live-monitor/runs/20260807T143526114553Z"
+}

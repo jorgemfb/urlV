@@ -1,0 +1,66 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-07T11:28:52Z",
+  "incident_count": 1,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "95.216.195.133",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-07T11:28:37Z",
+      "decision": {
+        "action": "observe_source",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260807T112837Z-b0821615e6a8",
+          "event_type": "suricata_signature",
+          "network": {
+            "local_port": 59132,
+            "protocol": "tcp",
+            "remote_ip": "95.216.195.133",
+            "remote_port": 80
+          },
+          "observed_at": "2026-08-07T11:28:37Z",
+          "score_delta": 50,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "host-port-59132"
+          },
+          "severity": "medium",
+          "source_kind": "suricata",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 10,
+            "line_redacted": "{\"timestamp\":\"2026-08-07T13:28:37.998693+0200\",\"flow_id\":1495359140021090,\"in_iface\":\"enp1s0\",\"event_type\":\"alert\",\"src_ip\":\"95.216.195.133\",\"src_port\":80,\"dest_ip\":\"192.168.1.100\",\"dest_port\":59132,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2210016,\"rev\":2,\"signature\":\"SURICATA STREAM CLOSEWAIT FIN out of window\",\"category\":\"Generic Protocol Command Decode\",\"severity\":3},\"app_proto\":\"http\",\"direction\":\"to_client\",\"flow\":{\"pkts_toserver\":5,\"pkts_toclient\":5,\"bytes_toserver\":426,\"bytes_toclient\":542,\"start\":\"2026-08-07T13:28:37.872453+0200\",\"src_ip\":\"192.168.1.100\",\"dest_ip\":\"95.216.195.133\",\"src_port\":59132,\"dest_port\":80}}",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260807T112840276388Z/inputs/suricata-eve.jsonl",
+            "raw_sha256": "a5e3a13440e44df7f26a38eb9650364762f02f0a64e93b8c8fc9635b22a5e86c"
+          }
+        }
+      ],
+      "incident_id": "inc-20260807T112837Z-23c2cfc4f412",
+      "score": 50,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "host-port-59132"
+      },
+      "severity": "low",
+      "updated_at": "2026-08-07T11:28:37Z"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_run_dir": "data/state/live-monitor/runs/20260807T112840276388Z"
+}

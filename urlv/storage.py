@@ -74,6 +74,78 @@ def save_results(db_path: str, url: str, domain: str, results: dict[str, Any]) -
         )
 
 
+def save_ip_scan_conclusions(db_path: str, results: dict[str, Any]) -> None:
+    with sqlite3.connect(db_path) as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """CREATE TABLE IF NOT EXISTS ip_scan_conclusions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ip TEXT NOT NULL,
+                analysis_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                rating TEXT,
+                percentage REAL,
+                actor_type TEXT,
+                activity_type TEXT,
+                confidence TEXT,
+                logs_dir TEXT,
+                matched_lines INTEGER,
+                betty_activity_summary TEXT,
+                local_audit_summary TEXT,
+                operational_summary TEXT,
+                informational_summary TEXT,
+                conclusions TEXT,
+                raw_data TEXT
+            )"""
+        )
+        _ensure_column(cursor, "ip_scan_conclusions", "betty_activity_summary", "TEXT")
+        _ensure_column(cursor, "ip_scan_conclusions", "local_audit_summary", "TEXT")
+        _ensure_column(cursor, "ip_scan_conclusions", "operational_summary", "TEXT")
+        _ensure_column(cursor, "ip_scan_conclusions", "informational_summary", "TEXT")
+        score = results.get("trust_score", {})
+        activity = results.get("activity", {})
+        logs = results.get("logs", {})
+        local_audit = results.get("local_audit", {})
+        report = results.get("scan_report", {})
+        betty_activity = _activity_conclusion(results.get("conclusions", []))
+        cursor.execute(
+            """INSERT INTO ip_scan_conclusions (
+                ip, rating, percentage, actor_type, activity_type, confidence,
+                logs_dir, matched_lines, betty_activity_summary, local_audit_summary,
+                operational_summary, informational_summary,
+                conclusions, raw_data
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                results.get("ip", ""),
+                score.get("rating", ""),
+                score.get("percentage", 0.0),
+                activity.get("actor_type", ""),
+                activity.get("activity_type", ""),
+                activity.get("confidence", ""),
+                logs.get("logs_dir", ""),
+                logs.get("matched_lines", 0),
+                betty_activity,
+                json.dumps(local_audit.get("summary", {}), indent=2, default=str),
+                report.get("operational_summary", ""),
+                report.get("informational_summary", ""),
+                json.dumps(results.get("conclusions", []), indent=2, default=str),
+                json.dumps(results, indent=2, default=str),
+            ),
+        )
+
+
+def _activity_conclusion(conclusions: list[dict[str, Any]]) -> str:
+    for item in conclusions:
+        if item.get("title") == "Actividad en BETTY":
+            return str(item.get("detail", ""))
+    return ""
+
+
+def _ensure_column(cursor: sqlite3.Cursor, table: str, column: str, column_type: str) -> None:
+    existing = {row[1] for row in cursor.execute(f"PRAGMA table_info({table})")}
+    if column not in existing:
+        cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} {column_type}")
+
+
 def query_database(db_path: str, domain: str | None = None, limit: int = 10) -> list[tuple]:
     if not Path(db_path).exists():
         return []

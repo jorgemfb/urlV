@@ -70,7 +70,7 @@ def print_safe_tips() -> None:
         Países raros en WHOIS sin relación con la marca → 🚩
 
         9. 🕵️ **Revisión fuera del navegador**
-        Usa Shodan, ZoomEye o Sonar: si el dominio tiene puertos expuestos raros o banners sospechosos, ojo.
+        Usa Shodan o Sonar: si el dominio tiene puertos expuestos raros o banners sospechosos, ojo.
 
         10. 🧠 **Usa el sentido común**
             Si un correo/SMS te llevó allí prometiendo premios o asustándote → probablemente sea falso.
@@ -99,7 +99,7 @@ def print_rich_summary(domain: str, url: str, results: dict[str, Any], show_brea
         )
     if sc.get("skipped_checks"):
         skipped = ", ".join(c["check"] for c in sc.get("skipped_checks", []))
-        score_line += f"\nOmitidos: [yellow]{skipped}[/]"
+        score_line += f"\nNo concluyente: [yellow]{skipped}[/]"
 
     header = Table.grid(expand=True)
     header.add_column(ratio=2)
@@ -140,11 +140,170 @@ def print_rich_summary(domain: str, url: str, results: dict[str, Any], show_brea
         console.print(err_table)
 
 
+def print_ip_summary(results: dict[str, Any], show_breakdown: bool = False) -> None:
+    sc = results.get("trust_score", {})
+    activity = results.get("activity", {})
+    perc = sc.get("percentage", 0)
+    rating = sc.get("rating", "?")
+    blacklisted = sc.get("blacklisted", False)
+    color = "yellow" if rating == "NO CONCLUYENTE" else "red" if blacklisted else "green" if perc >= 65 else "yellow" if perc >= 50 else "red"
+    score_line = (
+        f"[bold {color}]{perc}%[/] [bold]{rating}[/]\n"
+        f"[{color}]{score_bar(perc)}[/] [cyan]{sc.get('score', 0)}/{sc.get('max', 0)}[/]"
+    )
+    if sc.get("skipped_checks"):
+        skipped = ", ".join(c["check"] for c in sc.get("skipped_checks", []))
+        score_line += f"\nNo concluyente: [yellow]{skipped}[/]"
+
+    header = Table.grid(expand=True)
+    header.add_column(ratio=2)
+    header.add_column(ratio=1)
+    header.add_row(
+        f"[bold cyan]{results.get('ip')}[/]\n"
+        f"{activity.get('actor_type', 'unknown')} · {activity.get('activity_type', 'unknown')}",
+        score_line,
+    )
+    console.print(Panel(header, title="Informe de confianza IP", border_style=color))
+
+    table = Table(show_header=True, header_style="bold cyan", expand=True, box=None)
+    table.add_column("Señal", no_wrap=True)
+    table.add_column("Estado", no_wrap=True)
+    table.add_column("Detalle", overflow="fold")
+    _add_ip_location(table, results.get("geolocation", {}))
+    _add_ip_activity(table, activity)
+    _add_ip_reputation(table, sc)
+    _add_ip_exposure(table, results)
+    _add_local_audit(table, results.get("local_audit", {}))
+    _add_ip_logs(table, results.get("logs", {}))
+    console.print(table)
+    _print_scan_report(results.get("scan_report", {}))
+    _print_ip_conclusions(results.get("conclusions", []))
+    if show_breakdown:
+        _print_score_breakdown(sc.get("score_breakdown", []))
+
+
 def export_json(results: dict[str, Any], output_dir: Path) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / "report.json"
     path.write_text(json.dumps(results, indent=2, default=str), encoding="utf-8")
     return path
+
+
+def _add_ip_location(table: Table, geo: dict[str, Any]) -> None:
+    if not geo or geo.get("skipped"):
+        table.add_row("Geolocalizacion", "[yellow]No concluyente[/]", short_error(geo.get("error")))
+        return
+    place = ", ".join(part for part in (geo.get("city"), geo.get("region"), geo.get("country")) if part)
+    flags = []
+    if geo.get("hosting"):
+        flags.append("hosting")
+    if geo.get("proxy"):
+        flags.append("proxy/vpn")
+    if geo.get("mobile"):
+        flags.append("movil")
+    status = "[yellow]Revisar[/]" if geo.get("proxy") or geo.get("hosting") else "[green]OK[/]"
+    detail = f"{place or 'Ubicacion desconocida'} · {geo.get('isp') or geo.get('org') or 'ISP desconocido'}"
+    if flags:
+        detail += f" · {', '.join(flags)}"
+    table.add_row("Geolocalizacion", status, detail)
+
+
+def _add_ip_activity(table: Table, activity: dict[str, Any]) -> None:
+    if not activity:
+        return
+    actor = activity.get("actor_type", "unknown")
+    activity_type = activity.get("activity_type", "unknown")
+    confidence = activity.get("confidence", "low")
+    status = "[red]Peligro[/]" if activity_type == "scanner_or_attacker" else "[yellow]Revisar[/]" if actor != "likely_human_or_residential" else "[green]Baja señal[/]"
+    signals = "; ".join(activity.get("signals") or []) or activity.get("intent_assessment", "Sin señales suficientes")
+    table.add_row("Actividad", status, f"{actor} · {activity_type} · confianza {confidence} · {signals}")
+
+
+def _add_ip_reputation(table: Table, score: dict[str, Any]) -> None:
+    hits = score.get("reputation_hits", [])
+    if hits:
+        critical = [hit for hit in hits if hit.get("severity") == "critical"]
+        status = "[red]Coincidencia[/]" if critical else "[yellow]Coincidencia[/]"
+        detail = "; ".join(f"{hit.get('source')}: {hit.get('detail')}" for hit in hits[:4])
+        table.add_row("Reputacion", status, detail)
+    else:
+        table.add_row("Reputacion", "[green]Sin alertas[/]", "Sin coincidencias criticas en fuentes consultadas")
+
+
+def _add_ip_exposure(table: Table, results: dict[str, Any]) -> None:
+    activity = results.get("activity", {})
+    ports = activity.get("observed_ports") or []
+    vulns = activity.get("vulnerabilities") or []
+    status = "[red]Vulns[/]" if vulns else "[yellow]Expuesta[/]" if ports else "[green]Sin exposicion[/]"
+    detail = f"{len(ports)} puerto(s) observado(s) · {len(vulns)} vulnerabilidad(es)"
+    if ports:
+        detail += f" · puertos: {', '.join(str(port) for port in ports[:10])}"
+    table.add_row("Exposicion", status, detail)
+
+
+def _add_local_audit(table: Table, audit: dict[str, Any]) -> None:
+    if not audit:
+        return
+    if audit.get("skipped"):
+        table.add_row("Auditoria", "[yellow]No concluyente[/]", short_error(audit.get("error")))
+        return
+    summary = audit.get("summary") or {}
+    open_ports = summary.get("open_ports") or []
+    status = "[yellow]Exposicion[/]" if open_ports else "[green]OK[/]"
+    detail = summary.get("headline", "Auditoria propia ejecutada")
+    tools = audit.get("tools_available") or {}
+    missing = [name for name, available in tools.items() if not available]
+    if missing:
+        detail += f" · no disponibles: {', '.join(missing[:3])}"
+    table.add_row("Auditoria", status, detail)
+
+
+def _add_ip_logs(table: Table, logs: dict[str, Any]) -> None:
+    if not logs:
+        return
+    if logs.get("skipped"):
+        table.add_row("Logs", "[yellow]No concluyente[/]", short_error(logs.get("error")))
+        return
+    matched = logs.get("matched_lines", 0)
+    status = "[yellow]Actividad[/]" if matched else "[green]Sin eventos[/]"
+    detail = (
+        f"{matched} evento(s) · {logs.get('files_scanned', 0)} archivo(s) · "
+        f"{len(logs.get('files_with_matches') or [])} con coincidencias"
+    )
+    signals = logs.get("signals") or {}
+    if signals:
+        detail += " · " + ", ".join(f"{name}:{count}" for name, count in list(signals.items())[:4])
+    archive = logs.get("archive") or {}
+    if archive:
+        detail += f" · archivados: {archive.get('files_archived', 0)}"
+        if archive.get("errors"):
+            detail += f" · errores archivo: {len(archive.get('errors') or [])}"
+    table.add_row("Logs", status, detail)
+
+
+def _print_ip_conclusions(conclusions: list[dict[str, Any]]) -> None:
+    if not conclusions:
+        return
+    table = Table(title="Conclusiones", show_header=True, header_style="bold cyan", expand=True, box=None)
+    table.add_column("Nivel", no_wrap=True)
+    table.add_column("Conclusion", no_wrap=True)
+    table.add_column("Detalle", overflow="fold")
+    for item in conclusions[:8]:
+        level = item.get("level", "info")
+        color = "red" if level == "danger" else "yellow" if level == "warning" else "cyan"
+        table.add_row(f"[{color}]{level}[/]", str(item.get("title", "")), str(item.get("detail", "")))
+    console.print(table)
+
+
+def _print_scan_report(report: dict[str, Any]) -> None:
+    if not report:
+        return
+    table = Table(title="Resumen scan", show_header=True, header_style="bold cyan", expand=True, box=None)
+    table.add_column("Tipo", no_wrap=True)
+    table.add_column("Resumen", overflow="fold")
+    table.add_row("[yellow]Operativo[/]", str(report.get("operational_summary", "")))
+    table.add_row("[cyan]Informativo[/]", str(report.get("informational_summary", "")))
+    console.print(table)
 
 
 def export_html(results: dict[str, Any], output_dir: Path) -> Path:
@@ -178,7 +337,7 @@ def _add_blacklists(table: Table, results: dict[str, Any], score: dict[str, Any]
             f"{h.get('source')}: {h.get('category')} ({h.get('detail')})"
             for h in hits[:3]
         )
-        table.add_row("Blacklists", status, details)
+        table.add_row("Alertas externas", status, details)
         return
     blacklist_results = results.get("blacklists", {})
     vt = results.get("virustotal")
@@ -188,10 +347,10 @@ def _add_blacklists(table: Table, results: dict[str, Any], score: dict[str, Any]
     ]
     skipped = [
         name for name, data in blacklist_results.items()
-        if isinstance(data, dict) and (data.get("skipped") or data.get("error"))
+        if isinstance(data, dict) and data.get("report_skipped")
     ]
     if isinstance(vt, dict):
-        skipped.append("virustotal") if vt.get("skipped") or vt.get("error") else checked.append("virustotal")
+        skipped.append("virustotal") if vt.get("report_skipped") else checked.append("virustotal")
     if checked or skipped:
         status = "[green]Sin coincidencias[/]" if checked else "[yellow]No concluyente[/]"
         detail = f"consultadas: {', '.join(checked) or 'ninguna'}"
@@ -329,11 +488,22 @@ def _add_external(table: Table, results: dict[str, Any]) -> None:
         vulns = sh.get("vulns") or []
         status = "[red]Vulns[/]" if vulns else "[green]OK[/]"
         table.add_row("Shodan", status, f"{len(sh.get('ports') or [])} puerto(s) · {len(vulns)} vulnerabilidad(es)")
-    zm = results.get("zoomeye", {})
-    if zm and "error" not in zm:
-        ports = zm.get("ports") or []
-        apps = [a for a in (zm.get("apps") or []) if a]
-        table.add_row("ZoomEye", "[cyan]Info[/]", f"{len(ports)} puerto(s) · apps: {', '.join(apps[:4]) or 'n/a'}")
+    censys = results.get("censys", {})
+    if censys and "error" not in censys:
+        vulns = censys.get("vulns") or []
+        service_count = censys.get("service_count") or len(censys.get("services") or [])
+        status = "[red]Vulns[/]" if vulns else "[green]OK[/]" if censys.get("found") else "[green]Sin match[/]"
+        table.add_row("Censys", status, f"{service_count} servicio(s) · {len(vulns)} vulnerabilidad(es)")
+    netlas = results.get("netlas", {})
+    if netlas and "error" not in netlas:
+        ioc_count = netlas.get("ioc_count", 0)
+        status = "[yellow]IOC[/]" if ioc_count else "[green]OK[/]" if netlas.get("found") else "[green]Sin match[/]"
+        detail = (
+            f"{netlas.get('ports_count', 0)} puerto(s) · "
+            f"{netlas.get('software_count', 0)} software · "
+            f"{ioc_count} IOC"
+        )
+        table.add_row("Netlas", status, detail)
     sonar = results.get("project_sonar", {})
     if sonar and "error" not in sonar and sonar.get("found") is not False:
         table.add_row("Project Sonar", "[cyan]Info[/]", "Coincidencia en dataset local")

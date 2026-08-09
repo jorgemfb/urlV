@@ -10,6 +10,7 @@ import json
 import os
 import re
 import socket
+import sqlite3
 import ssl
 import threading
 import time
@@ -24,6 +25,7 @@ import dns.resolver
 import googleapiclient.discovery
 import requests
 import shodan
+import tldextract
 import whois
 from bs4 import BeautifulSoup
 from dateutil import parser as dateparser
@@ -37,13 +39,100 @@ from urlv import render
 warnings.filterwarnings("ignore", category=UserWarning)
 console = Console()
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+TEXT_CACHE_FILES = {
+    "openphish_feed": "openphish_feed.txt",
+    "stevenblack_hosts": "stevenblack_hosts.txt",
+}
+HTTP_TIMEOUT = (5, 10)
+FEED_TIMEOUT = (5, 15)
+STEVENBLACK_HOSTS_URL = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+SPAMHAUS_DBL_ZONE = "dbl.spamhaus.org"
+URLSCAN_SEARCH_URL = "https://urlscan.io/api/v1/search/"
+CENSYS_HOST_URL = "https://api.platform.censys.io/v3/global/asset/host/{ip}"
+NETLAS_HOST_URL = "https://app.netlas.io/api/host/{host}/"
+ENABLED_VALUES = {"1", "true", "TRUE", "yes", "YES"}
 
 
 def _registrable_domain(hostname):
-    parts = hostname.lower().strip(".").split(".")
-    if len(parts) <= 2:
-        return hostname.lower().strip(".")
-    return ".".join(parts[-2:])
+    extracted = tldextract.extract(hostname.lower().strip("."))
+    if extracted.domain and extracted.suffix:
+        return f"{extracted.domain}.{extracted.suffix}"
+    return hostname.lower().strip(".")
+
+
+def _hostname_candidates(hostname):
+    host = hostname.lower().strip(".")
+    candidates = [host]
+    registrable = _registrable_domain(host)
+    if registrable and registrable not in candidates:
+        candidates.append(registrable)
+    return candidates
+
+
+def _parse_hosts_domains(text):
+    domains = set()
+    for raw_line in text.splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        for host in parts[1:]:
+            normalized = host.lower().strip(".")
+            if normalized and normalized not in {"localhost", "localhost.localdomain", "local", "broadcasthost"}:
+                domains.add(normalized)
+    return domains
+
+
+def _escape_urlscan_query_value(value):
+    escaped = []
+    for char in value:
+        if char in r'+-=&&||><!(){}[]^"~*?:\/':
+            escaped.append(f"\\{char}")
+        else:
+            escaped.append(char)
+    return "".join(escaped)
+
+
+def _summarize_urlscan_result(item):
+    task = item.get("task", {})
+    page = item.get("page", {})
+    verdicts = item.get("verdicts", {})
+    return {
+        "id": item.get("_id"),
+        "url": task.get("url"),
+        "time": task.get("time"),
+        "result": task.get("reportURL") or item.get("result"),
+        "domain": page.get("domain"),
+        "ip": page.get("ip"),
+        "country": page.get("country"),
+        "verdicts": {
+            "urlscan": verdicts.get("urlscan", {}),
+            "engines": verdicts.get("engines", {}),
+            "community": verdicts.get("community", {}),
+        },
+        "score": item.get("score"),
+    }
+
+
+def _summarize_censys_service(service):
+    return {
+        "port": service.get("port"),
+        "protocol": service.get("protocol"),
+        "transport_protocol": service.get("transport_protocol"),
+        "scan_time": service.get("scan_time"),
+        "service_name": service.get("service_name"),
+    }
+
+
+def _summarize_netlas_port(port):
+    return {
+        "port": port.get("port"),
+        "protocol": port.get("protocol"),
+        "transport_protocol": port.get("prot4"),
+        "application_protocol": port.get("prot7"),
+    }
 
 
 class WebsiteTrustAnalyzer:
@@ -61,7 +150,7 @@ class WebsiteTrustAnalyzer:
         if getattr(self, "verbose", False):
             console.print(f"[red]❌ Error {method}: {error}[/red]")
 
-    def __init__(self, url, api_key=None, verbose=False, force_virustotal=False):
+    def __init__(self, url, api_key=None, verbose=False, force_virustotal=False, offline=False):
         if not url.startswith(("http://", "https://")):
             self.url = f"https://{url}"
         else:
@@ -74,6 +163,7 @@ class WebsiteTrustAnalyzer:
         self.google_api_key = api_key or os.getenv("GOOGLE_SAFE_BROWSING_API_KEY")
         self.verbose = verbose
         self.force_virustotal = force_virustotal
+        self.offline = offline
         self.results = {}
         self.trust_score = 0
         self.max_score = 0
@@ -109,7 +199,9 @@ class WebsiteTrustAnalyzer:
                     ScoreComponent(name, score, max_score, status, reason, category)
                 )
 
-    def _mark_skipped(self, check, reason):
+    def _mark_skipped(self, check, reason, report=False):
+        if not report:
+            return
         with self._state_lock:
             self.skipped_checks.append({"check": check, "reason": reason})
 
@@ -135,22 +227,34 @@ class WebsiteTrustAnalyzer:
         return {v for v in variants if v}
 
     def _cache_path(self, name):
+        if name not in TEXT_CACHE_FILES:
+            raise ValueError(f"Cache no permitida: {name}")
         cache_dir = PROJECT_ROOT / ".cache"
-        os.makedirs(cache_dir, exist_ok=True)
-        return str(cache_dir / name)
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        return cache_dir / TEXT_CACHE_FILES[name]
 
     def _read_text_cache(self, name, ttl_seconds):
-        path = self._cache_path(name)
-        if not os.path.exists(path):
+        try:
+            path = self._cache_path(name)
+        except OSError:
             return None
-        if time.time() - os.path.getmtime(path) > ttl_seconds:
+        if not path.exists():
             return None
-        with open(path, encoding="utf-8") as f:
-            return f.read()
+        if time.time() - path.stat().st_mtime > ttl_seconds:
+            return None
+        try:
+            return path.read_text(encoding="utf-8")
+        except OSError:
+            return None
 
     def _write_text_cache(self, name, text):
-        with open(self._cache_path(name), "w", encoding="utf-8") as f:
-            f.write(text)
+        try:
+            path = self._cache_path(name)
+            tmp_path = path.with_suffix(path.suffix + ".tmp")
+            tmp_path.write_text(text, encoding="utf-8")
+            tmp_path.replace(path)
+        except OSError as e:
+            self._log(f"⚠️ Cache no escrita: {e}")
 
     def _fetch_url(self):
         with self._http_lock:
@@ -163,7 +267,7 @@ class WebsiteTrustAnalyzer:
                 session.headers.update({"User-Agent": "TrustAnalyzer/5.0"})
                 self._http_response = session.get(
                     self.url,
-                    timeout=(5, 10),
+                    timeout=HTTP_TIMEOUT,
                     allow_redirects=True,
                     verify=True,
                 )
@@ -241,53 +345,70 @@ class WebsiteTrustAnalyzer:
         return None
 
     def _check_urlhaus(self):
+        if self.offline:
+            return self._skip_remote_check("urlhaus", "Modo offline")
+        key = os.getenv("URLHAUS_AUTH_KEY")
+        if not key:
+            return self._skip_remote_check("urlhaus", "No API key")
         try:
             r = requests.post(
                 "https://urlhaus-api.abuse.ch/v1/url/",
+                headers={"Auth-Key": key},
                 data={"url": self.url},
-                timeout=(5, 10),
+                timeout=HTTP_TIMEOUT,
             )
             data = r.json()
             listed = data.get("query_status") == "ok"
             result = {
                 "listed": listed,
+                "query_status": data.get("query_status"),
+                "urlhaus_reference": data.get("urlhaus_reference"),
                 "url_status": data.get("url_status"),
                 "threat": data.get("threat"),
+                "host": data.get("host"),
                 "tags": data.get("tags", []),
+                "blacklists": data.get("blacklists", {}),
+                "payloads_count": len(data.get("payloads") or []),
             }
             if listed:
                 detail = data.get("threat") or data.get("url_status") or "URL listada"
                 self._add_blacklist_hit("URLhaus", "malware", detail)
             return result
         except Exception as e:
-            self._mark_skipped("urlhaus", str(e))
-            return {"error": str(e), "skipped": True}
+            self._mark_skipped("urlhaus", str(e), report=True)
+            return {"error": str(e), "skipped": True, "report_skipped": True}
 
     def _check_openphish(self):
+        if self.offline:
+            return self._skip_remote_check("openphish", "Modo offline")
         feed_url = "https://openphish.com/feed.txt"
         try:
-            feed = self._read_text_cache("openphish_feed.txt", 6 * 60 * 60)
+            feed = self._read_text_cache("openphish_feed", 6 * 60 * 60)
             if feed is None:
-                r = requests.get(feed_url, timeout=(5, 15))
+                r = requests.get(feed_url, timeout=FEED_TIMEOUT)
                 r.raise_for_status()
                 feed = r.text
-                self._write_text_cache("openphish_feed.txt", feed)
+                self._write_text_cache("openphish_feed", feed)
             feed_urls = {line.strip() for line in feed.splitlines() if line.strip()}
             listed = bool(self._url_variants() & feed_urls)
             if listed:
                 self._add_blacklist_hit("OpenPhish", "phishing", "URL presente en feed gratuito")
             return {"listed": listed, "feed_entries": len(feed_urls)}
         except Exception as e:
-            self._mark_skipped("openphish", str(e))
-            return {"error": str(e), "skipped": True}
+            self._mark_skipped("openphish", str(e), report=True)
+            return {"error": str(e), "skipped": True, "report_skipped": True}
 
     def _check_phishtank(self):
+        if self.offline:
+            return self._skip_remote_check("phishtank", "Modo offline")
+        if os.getenv("PHISHTANK_ENABLED") not in ENABLED_VALUES:
+            return self._skip_remote_check("phishtank", "No habilitado")
         try:
             r = requests.post(
                 "https://checkurl.phishtank.com/checkurl/",
                 data={"url": self.url, "format": "json"},
                 headers={"User-Agent": "TrustAnalyzer/5.0"},
-                timeout=(5, 10),
+                timeout=HTTP_TIMEOUT,
             )
             data = r.json()
             results = data.get("results", {})
@@ -306,8 +427,131 @@ class WebsiteTrustAnalyzer:
                 "phish_id": results.get("phish_id"),
             }
         except Exception as e:
-            self._mark_skipped("phishtank", str(e))
-            return {"error": str(e), "skipped": True}
+            self._mark_skipped("phishtank", str(e), report=True)
+            return {"error": str(e), "skipped": True, "report_skipped": True}
+
+    def _check_stevenblack_hosts(self):
+        if self.offline:
+            return self._skip_remote_check("stevenblack_hosts", "Modo offline")
+        try:
+            hosts = self._read_text_cache("stevenblack_hosts", 24 * 60 * 60)
+            if hosts is None:
+                r = requests.get(STEVENBLACK_HOSTS_URL, timeout=FEED_TIMEOUT)
+                r.raise_for_status()
+                hosts = r.text
+                self._write_text_cache("stevenblack_hosts", hosts)
+            listed_domains = _parse_hosts_domains(hosts)
+            matches = [host for host in _hostname_candidates(self.domain) if host in listed_domains]
+            listed = bool(matches)
+            if listed:
+                self._add_blacklist_hit(
+                    "StevenBlack",
+                    "hosts",
+                    f"Dominio presente en hosts: {matches[0]}",
+                    severity="warning",
+                )
+            return {
+                "listed": listed,
+                "matched": matches,
+                "domains_count": len(listed_domains),
+                "source": STEVENBLACK_HOSTS_URL,
+            }
+        except Exception as e:
+            self._mark_skipped("stevenblack_hosts", str(e), report=True)
+            return {"error": str(e), "skipped": True, "report_skipped": True}
+
+    def _check_spamhaus_dbl(self):
+        if self.offline:
+            return self._skip_remote_check("spamhaus_dbl", "Modo offline")
+        if os.getenv("SPAMHAUS_DBL_ENABLED") not in ENABLED_VALUES:
+            return self._skip_remote_check("spamhaus_dbl", "No habilitado")
+        queries = [f"{host}.{SPAMHAUS_DBL_ZONE}" for host in _hostname_candidates(self.domain)]
+        for query in queries:
+            try:
+                records = self._resolve("A", query)
+                listed = any(record.startswith("127.0.") for record in records)
+                if listed:
+                    txt_records = []
+                    try:
+                        txt_records = self._resolve("TXT", query)
+                    except Exception:
+                        pass
+                    self._add_blacklist_hit(
+                        "Spamhaus DBL",
+                        "domain-reputation",
+                        ", ".join(records),
+                        severity="warning",
+                    )
+                    return {
+                        "listed": True,
+                        "query": query,
+                        "records": records,
+                        "txt": txt_records,
+                    }
+            except dns.resolver.NXDOMAIN:
+                continue
+            except dns.resolver.NoAnswer:
+                continue
+            except Exception as e:
+                self._mark_skipped("spamhaus_dbl", str(e), report=True)
+                return {"error": str(e), "skipped": True, "report_skipped": True}
+        return {"listed": False, "queries": queries}
+
+    def _check_urlscan_search(self):
+        if self.offline:
+            return self._skip_remote_check("urlscan", "Modo offline")
+        key = os.getenv("URLSCAN_API_KEY")
+        if not key:
+            return self._skip_remote_check("urlscan", "No API key")
+        query = f"domain:{_escape_urlscan_query_value(self.domain)} AND date:>now-30d"
+        try:
+            r = requests.get(
+                URLSCAN_SEARCH_URL,
+                headers={"API-Key": key},
+                params={"q": query, "size": 10},
+                timeout=HTTP_TIMEOUT,
+            )
+            r.raise_for_status()
+            data = r.json()
+            results = data.get("results", [])
+            malicious = []
+            suspicious = []
+            for item in results:
+                verdicts = item.get("verdicts", {})
+                urlscan_verdict = verdicts.get("urlscan", {})
+                engines_verdict = verdicts.get("engines", {})
+                community_verdict = verdicts.get("community", {})
+                if urlscan_verdict.get("malicious") or engines_verdict.get("malicious"):
+                    malicious.append(item)
+                elif community_verdict.get("malicious") or item.get("score", 0) >= 50:
+                    suspicious.append(item)
+            listed = bool(malicious or suspicious)
+            if malicious:
+                self._add_blacklist_hit(
+                    "urlscan.io",
+                    "scan-verdict",
+                    f"{len(malicious)} resultado(s) maliciosos en 30 días",
+                    severity="critical",
+                )
+            elif suspicious:
+                self._add_blacklist_hit(
+                    "urlscan.io",
+                    "scan-verdict",
+                    f"{len(suspicious)} resultado(s) sospechosos en 30 días",
+                    severity="warning",
+                )
+            return {
+                "listed": listed,
+                "query": query,
+                "total": data.get("total"),
+                "results_count": len(results),
+                "malicious_count": len(malicious),
+                "suspicious_count": len(suspicious),
+                "first_result": _summarize_urlscan_result(results[0]) if results else None,
+            }
+        except Exception as e:
+            self._mark_skipped("urlscan", str(e), report=True)
+            return {"error": str(e), "skipped": True, "report_skipped": True}
 
     def _check_blacklists(self):
         self._log("🚫 Blacklists...")
@@ -315,6 +559,9 @@ class WebsiteTrustAnalyzer:
             "urlhaus": self._check_urlhaus(),
             "openphish": self._check_openphish(),
             "phishtank": self._check_phishtank(),
+            "stevenblack_hosts": self._check_stevenblack_hosts(),
+            "spamhaus_dbl": self._check_spamhaus_dbl(),
+            "urlscan": self._check_urlscan_search(),
         }
         self._set_result("blacklists", results)
         detected = any(
@@ -323,15 +570,24 @@ class WebsiteTrustAnalyzer:
         )
         skipped = [
             name for name, result in results.items()
-            if isinstance(result, dict) and (result.get("skipped") or result.get("error"))
+            if isinstance(result, dict) and result.get("report_skipped")
         ]
-        status = "danger" if detected else "skipped" if len(skipped) == len(results) else "ok"
+        critical_detected = any(hit.get("severity") == "critical" for hit in self.blacklist_hits)
+        status = (
+            "danger" if critical_detected
+            else "warning" if detected
+            else "skipped" if len(skipped) == len(results)
+            else "ok"
+        )
         reason = "Coincidencia en blacklist" if detected else "Sin coincidencias en fuentes consultadas"
         if skipped and not detected:
-            reason += f"; omitidas: {', '.join(skipped)}"
+            reason += f"; no concluyentes: {', '.join(skipped)}"
         self._add_score(0, 0, category="optional", name="blacklists", status=status, reason=reason)
 
     def _check_virustotal(self):
+        if self.offline:
+            self._skip_remote_check("virustotal", "Modo offline")
+            return
         key = os.getenv("VIRUSTOTAL_API_KEY")
         if not key:
             self._mark_skipped("virustotal", "No API key")
@@ -341,11 +597,11 @@ class WebsiteTrustAnalyzer:
             r = requests.get(
                 f"https://www.virustotal.com/api/v3/urls/{url_id}",
                 headers={"x-apikey": key},
-                timeout=(5, 10),
+                timeout=HTTP_TIMEOUT,
             )
             if r.status_code == 404:
                 self._set_result("virustotal", {"listed": False, "status": "not_found"})
-                self._add_score(0, 20, category="optional", name="virustotal", status="not_found", reason="URL no encontrada")
+                self._add_score(0, 0, category="optional", name="virustotal", status="not_found", reason="URL no encontrada")
                 return
             r.raise_for_status()
             data = r.json()
@@ -375,11 +631,15 @@ class WebsiteTrustAnalyzer:
             self._set_result("virustotal", result)
             status = "danger" if malicious > 0 else "warning" if suspicious >= 3 else "ok"
             reason = f"{malicious} motores maliciosos, {suspicious} sospechosos"
-            self._add_score(0 if listed else 20, 20, category="optional", name="virustotal", status=status, reason=reason)
+            self._add_score(0, 0, category="optional", name="virustotal", status=status, reason=reason)
         except Exception as e:
-            self._mark_skipped("virustotal", str(e))
-            self._set_result("virustotal", {"error": str(e), "skipped": True})
-            self._add_score(0, 20, category="optional", name="virustotal", status="skipped", reason=str(e))
+            self._mark_skipped("virustotal", str(e), report=True)
+            self._set_result("virustotal", {"error": str(e), "skipped": True, "report_skipped": True})
+            self._add_score(0, 0, category="optional", name="virustotal", status="skipped", reason=str(e))
+
+    def _skip_remote_check(self, check, reason, report=False):
+        self._mark_skipped(check, reason, report=report)
+        return {"error": reason, "skipped": True, "report_skipped": report}
 
     # ---------------- ANALYZE ----------------
 
@@ -398,7 +658,8 @@ class WebsiteTrustAnalyzer:
             self._check_technical_indicators,
             self._check_blacklists,
             self._check_shodan,
-            self._check_zoomeye,
+            self._check_censys,
+            self._check_netlas,
             self._check_project_sonar,
         ]
         with ThreadPoolExecutor(max_workers=8) as ex:
@@ -409,8 +670,7 @@ class WebsiteTrustAnalyzer:
                 except Exception as e:
                     self.log_error(futures[f], e)
         self._calculate_trust_score()
-        pct = self.results.get("trust_score", {}).get("percentage", 0)
-        if self.force_virustotal or 40 <= pct <= 70:
+        if not self.offline:
             self._check_virustotal()
             self._calculate_trust_score()
         return self.results
@@ -497,7 +757,7 @@ class WebsiteTrustAnalyzer:
             if age is None:
                 reason = whois_warning or "WHOIS no devolvió fecha de creación"
                 info["age_status"] = "unknown"
-                self._mark_skipped("domain_age", reason)
+                self._mark_skipped("domain_age", reason, report=True)
                 self._set_result("domain", info)
                 self._add_score(0, 0, name="domain_age", status="skipped", reason=reason)
                 self._log("⚠️ WHOIS sin fecha de creación")
@@ -521,6 +781,9 @@ class WebsiteTrustAnalyzer:
 
     def _check_phishing_api(self):
         self._log("🛡️ Google Safe Browsing...")
+        if self.offline:
+            self._set_result("safe_browsing", self._skip_remote_check("safe_browsing", "Modo offline"))
+            return
         if not self.google_api_key:
             self._set_result("safe_browsing", {"error": "No API key", "skipped": True})
             self._mark_skipped("safe_browsing", "No API key")
@@ -560,16 +823,16 @@ class WebsiteTrustAnalyzer:
                     "malware/phishing",
                     ", ".join(threat_types) or "Amenaza detectada",
                 )
-                self._add_score(-50, 20, category="optional", name="safe_browsing", status="danger", reason="Amenaza detectada")
+                self._add_score(0, 0, category="optional", name="safe_browsing", status="danger", reason="Amenaza detectada")
                 self._log("🚨 Amenaza detectada en Safe Browsing")
             else:
                 self._set_result("safe_browsing", {"threats_detected": False})
-                self._add_score(20, 20, category="optional", name="safe_browsing", status="ok", reason="Sin coincidencias")
+                self._add_score(0, 0, category="optional", name="safe_browsing", status="ok", reason="Sin coincidencias")
                 self._log("✅ Limpio en Safe Browsing")
         except Exception as e:
-            self.log_error("_check_phishing_api", e)
-            self._set_result("safe_browsing", {"error": str(e)})
-            self._add_score(0, 20, category="optional", name="safe_browsing", status="error", reason=str(e))
+            self._mark_skipped("safe_browsing", str(e), report=True)
+            self._set_result("safe_browsing", {"error": str(e), "skipped": True, "report_skipped": True})
+            self._add_score(0, 0, category="optional", name="safe_browsing", status="skipped", reason=str(e))
 
     # ---------------- REDIRECCIONES ----------------
 
@@ -825,10 +1088,13 @@ class WebsiteTrustAnalyzer:
             self._set_result("technical", {"error": str(e)})
             self._add_score(0, 3, name="technical", status="error", reason=str(e))
 
-    # ---------------- SHODAN / ZOOMEYE / SONAR ----------------
+    # ---------------- SHODAN / SONAR ----------------
 
     def _check_shodan(self):
         self._log("🕵️ Shodan...")
+        if self.offline:
+            self._set_result("shodan", self._skip_remote_check("shodan", "Modo offline"))
+            return
         k = os.getenv("SHODAN_API_KEY")
         if not k:
             self._set_result("shodan", {"error": "No API key", "skipped": True})
@@ -846,53 +1112,146 @@ class WebsiteTrustAnalyzer:
             }
             self._set_result("shodan", info)
             self._log(f"   {info}")
-            self._add_score(-20 if info["vulns"] else 0, 20, category="optional", name="shodan", status="danger" if info["vulns"] else "ok", reason="Vulnerabilidades publicadas" if info["vulns"] else "Sin vulnerabilidades publicadas")
+            if info["vulns"]:
+                self._add_blacklist_hit(
+                    "Shodan",
+                    "exposure",
+                    "Vulnerabilidades publicadas",
+                    severity="warning",
+                )
+            self._add_score(0, 0, category="optional", name="shodan", status="danger" if info["vulns"] else "ok", reason="Vulnerabilidades publicadas" if info["vulns"] else "Sin vulnerabilidades publicadas")
         except Exception as e:
-            self.log_error("_check_shodan", e)
-            self._set_result("shodan", {"error": str(e)})
-            self._add_score(0, 20, category="optional", name="shodan", status="error", reason=str(e))
+            self._mark_skipped("shodan", str(e), report=True)
+            self._set_result("shodan", {"error": str(e), "skipped": True, "report_skipped": True})
+            self._add_score(0, 0, category="optional", name="shodan", status="skipped", reason=str(e))
 
-    def _check_zoomeye(self):
-        self._log("🔭 ZoomEye...")
-        key = os.getenv("ZOOMEYE_API_KEY")
-        if not key:
-            self._set_result("zoomeye", {"error": "No API key", "skipped": True})
-            self._mark_skipped("zoomeye", "No API key")
+    def _check_censys(self):
+        self._log("🧭 Censys...")
+        if self.offline:
+            self._set_result("censys", self._skip_remote_check("censys", "Modo offline"))
+            return
+        token = os.getenv("CENSYS_API_TOKEN")
+        if not token:
+            self._set_result("censys", {"error": "No API key", "skipped": True})
+            self._mark_skipped("censys", "No API key")
             return
         try:
             ip = self._primary_ip()
-            r = requests.get(
-                f"https://api.zoomeye.ai/host/search?query={ip}",
-                headers={"API-KEY": key},
-                timeout=15,
-            )
-            if r.status_code == 402:
-                self._set_result("zoomeye", {"error": "Créditos insuficientes"})
-                self._add_score(0, 10, category="optional", name="zoomeye", status="skipped", reason="Créditos insuficientes")
-                return
-            if r.status_code != 200:
-                self._set_result("zoomeye", {"error": r.text})
-                self._add_score(0, 10, category="optional", name="zoomeye", status="error", reason=r.text)
-                return
-            d = r.json()
-            matches = d.get("matches", [])
-            if not matches:
-                self._set_result("zoomeye", {"ip": ip, "matches": 0})
-                self._add_score(0, 10, category="optional", name="zoomeye", status="ok", reason="Sin coincidencias")
-                return
-            info = {
-                "ip": ip,
-                "apps": [m.get("app") for m in matches if "app" in m],
-                "ports": [m.get("portinfo") for m in matches if "portinfo" in m],
-                "geo": [m.get("geoinfo") for m in matches if "geoinfo" in m],
+            headers = {
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.censys.api.v3.host.v1+json",
             }
-            self._set_result("zoomeye", info)
+            organization_id = os.getenv("CENSYS_ORGANIZATION_ID")
+            if organization_id:
+                headers["X-Organization-ID"] = organization_id
+            r = requests.get(
+                CENSYS_HOST_URL.format(ip=ip),
+                headers=headers,
+                timeout=HTTP_TIMEOUT,
+            )
+            if r.status_code == 404:
+                self._set_result("censys", {"ip": ip, "found": False})
+                self._add_score(0, 0, category="optional", name="censys", status="not_found", reason="Host no encontrado")
+                return
+            r.raise_for_status()
+            data = r.json()
+            resource = data.get("result", {}).get("resource", {})
+            services = resource.get("services") or []
+            vulns = []
+            for service in services:
+                service_vulns = service.get("vulnerabilities") or service.get("vulns") or []
+                if isinstance(service_vulns, dict):
+                    vulns.extend(service_vulns.keys())
+                elif isinstance(service_vulns, list):
+                    vulns.extend(str(item) for item in service_vulns)
+            info = {
+                "ip": resource.get("ip") or ip,
+                "found": True,
+                "service_count": resource.get("service_count", len(services)),
+                "services": [_summarize_censys_service(service) for service in services[:10]],
+                "location": resource.get("location", {}),
+                "autonomous_system": resource.get("autonomous_system", {}),
+                "vulns": sorted(set(vulns)),
+            }
+            self._set_result("censys", info)
             self._log(f"   {info}")
-            self._add_score(0, 10, category="optional", name="zoomeye", status="ok", reason="Información externa consultada")
+            if info["vulns"]:
+                self._add_blacklist_hit(
+                    "Censys",
+                    "exposure",
+                    "Vulnerabilidades publicadas",
+                    severity="warning",
+                )
+            self._add_score(0, 0, category="optional", name="censys", status="warning" if info["vulns"] else "ok", reason="Vulnerabilidades publicadas" if info["vulns"] else "Información externa consultada")
         except Exception as e:
-            self.log_error("_check_zoomeye", e)
-            self._set_result("zoomeye", {"error": str(e)})
-            self._add_score(0, 10, category="optional", name="zoomeye", status="error", reason=str(e))
+            self._mark_skipped("censys", str(e), report=True)
+            self._set_result("censys", {"error": str(e), "skipped": True, "report_skipped": True})
+            self._add_score(0, 0, category="optional", name="censys", status="skipped", reason=str(e))
+
+    def _check_netlas(self):
+        self._log("🌐 Netlas...")
+        if self.offline:
+            self._set_result("netlas", self._skip_remote_check("netlas", "Modo offline"))
+            return
+        key = os.getenv("NETLAS_API_KEY")
+        if not key:
+            self._set_result("netlas", {"error": "No API key", "skipped": True})
+            self._mark_skipped("netlas", "No API key")
+            return
+        try:
+            r = requests.get(
+                NETLAS_HOST_URL.format(host=self.domain),
+                headers={"Authorization": f"Bearer {key}"},
+                params={
+                    "fields": "ip,ports,software,ioc,organization,domains_count,privacy,geo",
+                    "source_type": "include",
+                },
+                timeout=HTTP_TIMEOUT,
+            )
+            if r.status_code == 404:
+                self._set_result("netlas", {"host": self.domain, "found": False})
+                self._add_score(0, 0, category="optional", name="netlas", status="not_found", reason="Host no encontrado")
+                return
+            if r.status_code in (402, 429):
+                reason = r.text or f"HTTP {r.status_code}"
+                self._set_result("netlas", {"error": reason, "skipped": True, "report_skipped": True})
+                self._mark_skipped("netlas", reason, report=True)
+                self._add_score(0, 0, category="optional", name="netlas", status="skipped", reason=reason)
+                return
+            r.raise_for_status()
+            data = r.json()
+            ports = data.get("ports") or []
+            software = data.get("software") or []
+            ioc = data.get("ioc") or []
+            info = {
+                "host": self.domain,
+                "found": True,
+                "ip": data.get("ip"),
+                "organization": data.get("organization"),
+                "domains_count": data.get("domains_count"),
+                "ports_count": len(ports),
+                "ports": [_summarize_netlas_port(port) for port in ports[:10]],
+                "software_count": len(software),
+                "ioc_count": len(ioc),
+                "privacy": data.get("privacy", {}),
+                "geo": data.get("geo", {}),
+            }
+            self._set_result("netlas", info)
+            self._log(f"   {info}")
+            if ioc:
+                self._add_blacklist_hit(
+                    "Netlas",
+                    "ioc",
+                    f"{len(ioc)} indicador(es) en Netlas",
+                    severity="warning",
+                )
+            status = "warning" if ioc else "ok"
+            reason = "Indicadores en Netlas" if ioc else "Información externa consultada"
+            self._add_score(0, 0, category="optional", name="netlas", status=status, reason=reason)
+        except Exception as e:
+            self._mark_skipped("netlas", str(e), report=True)
+            self._set_result("netlas", {"error": str(e), "skipped": True, "report_skipped": True})
+            self._add_score(0, 0, category="optional", name="netlas", status="skipped", reason=str(e))
 
     def _check_project_sonar(self):
         self._log("🔬 Project Sonar...")
@@ -905,21 +1264,21 @@ class WebsiteTrustAnalyzer:
             entry = self._lookup_project_sonar_entry(ip)
             if not entry:
                 self._set_result("project_sonar", {"found": False})
-                self._add_score(0, 5, category="optional", name="project_sonar", status="not_found", reason="Sin coincidencias locales")
+                self._add_score(0, 0, category="optional", name="project_sonar", status="not_found", reason="Sin coincidencias locales")
                 return
             self._set_result("project_sonar", entry)
             self._log(f"   {entry}")
-            self._add_score(3, 5, category="optional", name="project_sonar", status="ok", reason="Coincidencia local")
+            self._add_score(0, 0, category="optional", name="project_sonar", status="ok", reason="Coincidencia local")
         except FileNotFoundError as e:
             self._set_result("project_sonar", {"error": str(e), "skipped": True})
             self._mark_skipped("project_sonar", str(e))
         except MemoryError as e:
-            self._set_result("project_sonar", {"error": str(e), "skipped": True})
-            self._mark_skipped("project_sonar", str(e))
+            self._set_result("project_sonar", {"error": str(e), "skipped": True, "report_skipped": True})
+            self._mark_skipped("project_sonar", str(e), report=True)
         except Exception as e:
-            self.log_error("_check_project_sonar", e)
-            self._set_result("project_sonar", {"error": str(e)})
-            self._add_score(0, 5, category="optional", name="project_sonar", status="error", reason=str(e))
+            self._set_result("project_sonar", {"error": str(e), "skipped": True, "report_skipped": True})
+            self._mark_skipped("project_sonar", str(e), report=True)
+            self._add_score(0, 0, category="optional", name="project_sonar", status="skipped", reason=str(e))
 
     # --------------------- SCORE -----------------------
 
@@ -952,10 +1311,10 @@ class WebsiteTrustAnalyzer:
         """Guarda los resultados actuales en la base de datos SQLite"""
         try:
             save_results(db_path, self.url, self.domain, self.results)
-            print(f"✅ Resultados guardados en DB: {db_path}")
         except Exception as e:
             self.log_error("save_to_database", e)
-            print(f"❌ Error guardando en DB: {e}")
+            if self.verbose:
+                console.print(f"[red]❌ No se pudo guardar el análisis:[/red] {e}")
 
     # ---------------- Consultar DB ----------------
 

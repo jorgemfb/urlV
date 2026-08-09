@@ -1,0 +1,1400 @@
+{
+  "contains_log_excerpts": true,
+  "generated_at": "2026-08-02T10:01:28Z",
+  "incident_count": 12,
+  "incidents": [
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:27Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182827Z-d35641f18ea2",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "awk"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 300,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.343:77691): arch=c000003e syscall=59 success=yes exit=0 a0=7fe70706dc60 a1=7fe70706dc08 a2=7fe70706dc20 a3=8080808080808080 items=1 ppid=40955 pid=40959 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"awk\" exe=\"/bin/awk\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "697c84d6d167f4d853fa8203796c37775326614c5924c30b2f191a494dc1a7ac"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182827Z-9cecb1bf743d",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "awk"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 382,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.350:77701): arch=c000003e syscall=59 success=yes exit=0 a0=7fe70706db38 a1=7fe70706df30 a2=7fe70706daf8 a3=8080808080808080 items=1 ppid=40974 pid=40978 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"awk\" exe=\"/bin/awk\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "c8ff3ac07693707aa629552a90996e47139cb602f210f83937ba08d781be027e"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182827Z-2111990f44b4",
+      "score": 90,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "awk"
+      },
+      "severity": "high",
+      "updated_at": "2026-08-01T18:28:27Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:25Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182825Z-a3f6e15cb8ba",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "check_emergency"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 193,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.693:77676): arch=c000003e syscall=59 success=yes exit=0 a0=7f5a9f1c03a0 a1=7f5a9f1aff90 a2=7ffcda9bffb0 a3=8 items=3 ppid=40933 pid=40934 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"check_emergency\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "1a056b5f60700e047b29e199b58b200fd5218255a340e8801a8af678936d2bb7"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-252b2431a9b0",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "check_emergency"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 205,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.696:77677): arch=c000003e syscall=59 success=no exit=-2 a0=7fff488bfda0 a1=7fff488c0110 a2=7fff488c0140 a3=55ec0c315390 items=1 ppid=40933 pid=40934 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"check_emergency\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "ba93654da195a73c36f1e98d05bf2912f0311e21c35f408c7ef28a1a14acf4e3"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-874b9c8b0189",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "check_emergency"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 210,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.696:77678): arch=c000003e syscall=59 success=no exit=-2 a0=7fff488bfda0 a1=7fff488c0110 a2=7fff488c0140 a3=55ec0c315390 items=1 ppid=40933 pid=40934 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"check_emergency\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "3314cc162c156be96c82e6e53a455cd371b6242a1d52382d90de6eb04622c40d"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182825Z-2121e5bcd3cd",
+      "score": 135,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "check_emergency"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-01T18:28:25Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:25Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182825Z-267cf07b08cf",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "correlate_obser"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 65,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.463:77660): arch=c000003e syscall=59 success=yes exit=0 a0=7f9d5517ee90 a1=7f9d554a3c70 a2=7ffd7b5b8f68 a3=8 items=3 ppid=4422 pid=40930 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"correlate_obser\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "78b226f3e8de1e8745617a4ce624c1fba18dca7f7ce3d46f0de9994c11c56b17"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-59cfb3d10013",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "correlate_obser"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 77,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.463:77661): arch=c000003e syscall=59 success=no exit=-2 a0=7ffc1bb5b070 a1=7ffc1bb5b3e0 a2=7ffc1bb5b400 a3=559e549d3390 items=1 ppid=4422 pid=40930 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"correlate_obser\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "5ca5dbd8c79bf429c8b3d85faaea95e67140a1fb223baaa7e6ac596ec9fe9fdc"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-992adced9736",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "correlate_obser"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 82,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.463:77662): arch=c000003e syscall=59 success=no exit=-2 a0=7ffc1bb5b070 a1=7ffc1bb5b3e0 a2=7ffc1bb5b400 a3=559e549d3390 items=1 ppid=4422 pid=40930 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"correlate_obser\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "23a1c1273c01d60155a26e9ebc5cc711df3981608a67f329db0c2984f7016302"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182825Z-9c5f8d831c95",
+      "score": 135,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "correlate_obser"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-01T18:28:25Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:27Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182827Z-2a602198707e",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "egrep"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 329,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.343:77693): arch=c000003e syscall=59 success=yes exit=0 a0=7f511750e178 a1=7f511750e0f0 a2=7f511750e138 a3=8080808080808080 items=1 ppid=40962 pid=40965 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"egrep\" exe=\"/bin/egrep\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "2b236310d120d4cb2257ac5bd100f3c0991bc6851cd179f21f5247b09905b113"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182827Z-786d16c41324",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "egrep"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 336,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.346:77694): arch=c000003e syscall=59 success=yes exit=0 a0=7f511750e160 a1=7f511750e0e0 a2=7f511750e120 a3=8080808080808080 items=1 ppid=40962 pid=40967 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"egrep\" exe=\"/bin/egrep\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "59066c538d76598b8c45fb6f42707b37b5ac889442de4b5bdd743995bded336d"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182827Z-c6332fabb394",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "egrep"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 350,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.346:77696): arch=c000003e syscall=59 success=yes exit=0 a0=7f511750e220 a1=7f511750e1b8 a2=7f511750e1e0 a3=8080808080808080 items=1 ppid=40962 pid=40971 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"egrep\" exe=\"/bin/egrep\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "b3192ad5a10eff5c4b7f48c8910d5191e8ae511f609d9213bef37bde9117ec02"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182827Z-e8e07663bdca",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "egrep"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 357,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.346:77697): arch=c000003e syscall=59 success=yes exit=0 a0=7f511750e130 a1=7f511750e0d0 a2=7f511750e0f0 a3=8080808080808080 items=1 ppid=40962 pid=40972 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"egrep\" exe=\"/bin/egrep\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "0a3302799fc4b0a3f21208b840fba1339395d6a26ea74a72dfa4b04f30b7ff04"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182827Z-ba0981633dd7",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "egrep"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 399,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.353:77703): arch=c000003e syscall=59 success=yes exit=0 a0=7fa803ed5178 a1=7fa803ed50f0 a2=7fa803ed5138 a3=8080808080808080 items=1 ppid=40981 pid=40984 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"egrep\" exe=\"/bin/egrep\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "2cb2d38218612b3e30ea8785a9a87a0ef1b98bedbfbaeda02408fc5045ad3260"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182827Z-e20b791e4724",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "egrep"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 406,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.356:77704): arch=c000003e syscall=59 success=yes exit=0 a0=7fa803ed5160 a1=7fa803ed50e0 a2=7fa803ed5120 a3=8080808080808080 items=1 ppid=40981 pid=40986 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"egrep\" exe=\"/bin/egrep\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "97f7af210716f041ca3cfc49c36a652011b9f54ce4adbbc953126f53072907ae"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182827Z-e2189958b0f5",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "egrep"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 420,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.356:77706): arch=c000003e syscall=59 success=yes exit=0 a0=7fa803ed5220 a1=7fa803ed51b8 a2=7fa803ed51e0 a3=8080808080808080 items=1 ppid=40981 pid=40990 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"egrep\" exe=\"/bin/egrep\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "6807846648afab0448ccf754bedf0166b57f24d0ed69ca2f15c7fe72e89bac84"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182827Z-680519923492",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "egrep"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 427,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.356:77707): arch=c000003e syscall=59 success=yes exit=0 a0=7fa803ed5130 a1=7fa803ed50d0 a2=7fa803ed50f0 a3=8080808080808080 items=1 ppid=40981 pid=40991 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"egrep\" exe=\"/bin/egrep\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "fccd8fb9f2a4fc358ba7f6b595e51f299bc329558b674952baef122867c8b78d"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182827Z-9b95b3338e8f",
+      "score": 300,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "egrep"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-01T18:28:27Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:25Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182825Z-e6c610e0fd13",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "evaluate_phase2"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 161,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.640:77672): arch=c000003e syscall=59 success=yes exit=0 a0=7f9d5517ee90 a1=7f9d5516f450 a2=7ffd7b5b8f68 a3=8 items=3 ppid=4422 pid=40933 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"evaluate_phase2\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "95333446d8ee929c72288ff1704de456adf23ef64f0a0c6d1fd18d07a42cd738"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-35a22b8ea106",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "evaluate_phase2"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 173,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.640:77673): arch=c000003e syscall=59 success=no exit=-2 a0=7ffdd60980c0 a1=7ffdd6098430 a2=7ffdd6098468 a3=555858f12390 items=1 ppid=4422 pid=40933 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"evaluate_phase2\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "47a77cfb19e53847751adc68da064ce3678a1d0a13056b9bb1e05ed6b203a9b4"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-9c11dd2a2fa5",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "evaluate_phase2"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 178,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.640:77674): arch=c000003e syscall=59 success=no exit=-2 a0=7ffdd60980c0 a1=7ffdd6098430 a2=7ffdd6098468 a3=555858f12390 items=1 ppid=4422 pid=40933 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"evaluate_phase2\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "7e8f02b61738dc946e98524b49253171e1085208f1ad9ae53dd238dd1d7910f8"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182825Z-c5166818c4a1",
+      "score": 135,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "evaluate_phase2"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-01T18:28:25Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:25Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182825Z-d58a66234b1d",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "format_telegram"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 129,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.586:77668): arch=c000003e syscall=59 success=yes exit=0 a0=7f9d5517ee90 a1=7f9d5516edf0 a2=7ffd7b5b8f68 a3=8 items=3 ppid=4422 pid=40932 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"format_telegram\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "ffbfb2bcd973f3039a1a56cdc3eb07934d04eb7a52044b58381f1a883436ce92"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-80be37f7cde6",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "format_telegram"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 141,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.586:77669): arch=c000003e syscall=59 success=no exit=-2 a0=7ffed8a15400 a1=7ffed8a15770 a2=7ffed8a157a0 a3=562733f44390 items=1 ppid=4422 pid=40932 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"format_telegram\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "3678453285bd8aa74a03b8119c9ef0b4c2af37032fd6b94bf6b83d5bb7b69f15"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-f050be3dcf90",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "format_telegram"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 146,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.586:77670): arch=c000003e syscall=59 success=no exit=-2 a0=7ffed8a15400 a1=7ffed8a15770 a2=7ffed8a157a0 a3=562733f44390 items=1 ppid=4422 pid=40932 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"format_telegram\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "46d3d06ad2bb6dbe70125e9b0b38c35e51eb5ebec6bc80c351c55439bde63159"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182825Z-bed6375a94a4",
+      "score": 135,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "format_telegram"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-01T18:28:25Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:27Z",
+      "decision": {
+        "action": "alert",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182827Z-3ddb281c518c",
+          "event_type": "runtime_shell",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:27Z",
+          "score_delta": 65,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "healthcheck.sh"
+          },
+          "severity": "high",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 282,
+            "line_redacted": "type=SYSCALL msg=audit(1785608907.343:77687): arch=c000003e syscall=59 success=yes exit=0 a0=7f231105a8a8 a1=7f231105a8d0 a2=7f231105a8e0 a3=8080808080808080 items=2 ppid=1725 pid=40949 auid=4294967295 uid=1000 gid=100 euid=1000 suid=1000 fsuid=1000 egid=100 sgid=100 fsgid=100 tty=(none) ses=4294967295 comm=\"healthcheck.sh\" exe=\"/bin/sh\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "d86bd8dfe89658eb11d12211065b3c662244610875730a8019941a3dba39c054"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182827Z-a321db637393",
+      "score": 65,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "healthcheck.sh"
+      },
+      "severity": "medium",
+      "updated_at": "2026-08-01T18:28:27Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:25Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182825Z-f9bcd9fc0091",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "normalize_audit"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 33,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.393:77656): arch=c000003e syscall=59 success=yes exit=0 a0=7f9d551a9410 a1=7f9d554a3c70 a2=7ffd7b5b8f68 a3=8 items=3 ppid=4422 pid=40929 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"normalize_audit\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "2d8ccf13818624bba4d5b13e5e9477615c5c96383bca5fbfabc0fd572dafb811"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-6b45ffa189af",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "normalize_audit"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 45,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.396:77657): arch=c000003e syscall=59 success=no exit=-2 a0=7ffcb91c20b0 a1=7ffcb91c2420 a2=7ffcb91c2440 a3=55bf47ec1390 items=1 ppid=4422 pid=40929 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"normalize_audit\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "6fb4a3d8ac810bb13697a8dd7631b365eadd88177bafcf7f5974aad16bccd216"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-12d6a283e5b9",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "normalize_audit"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 50,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.396:77658): arch=c000003e syscall=59 success=no exit=-2 a0=7ffcb91c20b0 a1=7ffcb91c2420 a2=7ffcb91c2440 a3=55bf47ec1390 items=1 ppid=4422 pid=40929 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"normalize_audit\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "a8e78698cc23c9d958d125920147cb996d9135c5dd41c911ce0f073fd48c7496"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182825Z-a7a1def92252",
+      "score": 135,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "normalize_audit"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-01T18:28:25Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:25Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182825Z-282ac140f65b",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "normalize_suric"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 1,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.333:77652): arch=c000003e syscall=59 success=yes exit=0 a0=7f9d5517f3e0 a1=7f9d554a3cf0 a2=7ffd7b5b8f68 a3=8 items=3 ppid=4422 pid=40928 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"normalize_suric\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "87321c07f7b9aeb60e407684f2e7bd6f846968ce8d94362d73c269d7091d28ec"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-787d9377bc23",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "normalize_suric"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 13,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.333:77653): arch=c000003e syscall=59 success=no exit=-2 a0=7ffd2659d450 a1=7ffd2659d7c0 a2=7ffd2659d7e0 a3=557eb7076390 items=1 ppid=4422 pid=40928 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"normalize_suric\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "c94df0532a5088b0f38bebcad2d4445a3826269818eca6d9331c69444636ebab"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-cecee122fc40",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "normalize_suric"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 18,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.333:77654): arch=c000003e syscall=59 success=no exit=-2 a0=7ffd2659d450 a1=7ffd2659d7c0 a2=7ffd2659d7e0 a3=557eb7076390 items=1 ppid=4422 pid=40928 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"normalize_suric\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "3f6e9e2015446632cbe04127abf73c7a6376ecc1ac5a843770f4b5f53af704ce"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182825Z-1d008977f9b1",
+      "score": 135,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "normalize_suric"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-01T18:28:25Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:25Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182825Z-736ee01be501",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "python3"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 23,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.333:77655): arch=c000003e syscall=59 success=yes exit=0 a0=7ffd2659d450 a1=7ffd2659d7c0 a2=7ffd2659d7e0 a3=557eb7076390 items=2 ppid=4422 pid=40928 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"python3\" exe=\"/usr/bin/python3.14\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "c21e6f399df67c23515c87114e66851d77a3e1b10a5e79f4fb368b1d9092fb4d"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-f154df22dc3e",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "python3"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 55,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.396:77659): arch=c000003e syscall=59 success=yes exit=0 a0=7ffcb91c20b0 a1=7ffcb91c2420 a2=7ffcb91c2440 a3=55bf47ec1390 items=2 ppid=4422 pid=40929 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"python3\" exe=\"/usr/bin/python3.14\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "26cceeab79774427d82412222016ea848267038d8abb6da30b7037f60fc2d12e"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-aa341912f58b",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "python3"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 87,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.463:77663): arch=c000003e syscall=59 success=yes exit=0 a0=7ffc1bb5b070 a1=7ffc1bb5b3e0 a2=7ffc1bb5b400 a3=559e549d3390 items=2 ppid=4422 pid=40930 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"python3\" exe=\"/usr/bin/python3.14\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "ede89a071f45685ed5a3dc3195145316ca18584f7d4afc3b7c5973e3a1659a4a"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-e398077329e0",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "python3"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 119,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.523:77667): arch=c000003e syscall=59 success=yes exit=0 a0=7ffe33d942b0 a1=7ffe33d94620 a2=7ffe33d94690 a3=55d67c6a4390 items=2 ppid=4422 pid=40931 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"python3\" exe=\"/usr/bin/python3.14\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "eed6fedb1e28ab411a6bfedf07fb2cd024556fc658d987af02fd04e6ba0988ab"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-578189364807",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "python3"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 151,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.586:77671): arch=c000003e syscall=59 success=yes exit=0 a0=7ffed8a15400 a1=7ffed8a15770 a2=7ffed8a157a0 a3=562733f44390 items=2 ppid=4422 pid=40932 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"python3\" exe=\"/usr/bin/python3.14\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "b957b7ef14debba154cf133b1d0cfd7e92c5627baf85eb578ab7f1d158c5c97e"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-742390bb80f4",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "python3"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 183,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.640:77675): arch=c000003e syscall=59 success=yes exit=0 a0=7ffdd60980c0 a1=7ffdd6098430 a2=7ffdd6098468 a3=555858f12390 items=2 ppid=4422 pid=40933 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"python3\" exe=\"/usr/bin/python3.14\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "ca4cb05ca99b9b790c602274aa02954cf9aa9882597e1493606e73a2f4df57e2"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-705d30bd4982",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "python3"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 215,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.696:77679): arch=c000003e syscall=59 success=yes exit=0 a0=7fff488bfda0 a1=7fff488c0110 a2=7fff488c0140 a3=55ec0c315390 items=2 ppid=40933 pid=40934 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"python3\" exe=\"/usr/bin/python3.14\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "2fa8f86f68a65ee7c9ab5435a6f9c1ccbe9c32e2c5cc0ed7aead17120ea0a584"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-06c16e7307a6",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "python3"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 247,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.750:77683): arch=c000003e syscall=59 success=yes exit=0 a0=7fff4c47cdb0 a1=7fff4c47d120 a2=7fff4c47d138 a3=559292088390 items=2 ppid=40933 pid=40935 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"python3\" exe=\"/usr/bin/python3.14\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "1324195a3e1cc47e67a1ab3a34618fa7b56d2e6305ebd6b66af9a6a7109f0573"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182825Z-ddbfbbec292b",
+      "score": 300,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "python3"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-01T18:28:25Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:25Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182825Z-ac6e86c14c7a",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "validate_phase2"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 225,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.750:77680): arch=c000003e syscall=59 success=yes exit=0 a0=7f5a9f4ce190 a1=7f5a9f780930 a2=7ffcda9bffb0 a3=8 items=3 ppid=40933 pid=40935 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"validate_phase2\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "30cc89fbca172014f342d3b0e1f11be164b02c7e760076e10a8a8081b569612a"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-0608ffdea594",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "validate_phase2"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 237,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.750:77681): arch=c000003e syscall=59 success=no exit=-2 a0=7fff4c47cdb0 a1=7fff4c47d120 a2=7fff4c47d138 a3=559292088390 items=1 ppid=40933 pid=40935 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"validate_phase2\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "04e1d327df1fa941205c65be6fe02f0d8683f7c84a524725d0a869372f1ada79"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-03b7e744326a",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "validate_phase2"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 242,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.750:77682): arch=c000003e syscall=59 success=no exit=-2 a0=7fff4c47cdb0 a1=7fff4c47d120 a2=7fff4c47d138 a3=559292088390 items=1 ppid=40933 pid=40935 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"validate_phase2\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "2283125ceaebb8e9f88e65c914d47a44920793a358a1f373da305e6350992925"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182825Z-4bd9132762b0",
+      "score": 135,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "validate_phase2"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-01T18:28:25Z"
+    },
+    {
+      "attacker": {
+        "ip": "unknown",
+        "reputation": "unknown"
+      },
+      "created_at": "2026-08-01T18:28:25Z",
+      "decision": {
+        "action": "manual_review_required",
+        "policy": "skynet-observation-0.0.1"
+      },
+      "events": [
+        {
+          "event_id": "evt-20260801T182825Z-7820b290d369",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "write_obsidian_"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 97,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.523:77664): arch=c000003e syscall=59 success=yes exit=0 a0=7f9d55163310 a1=7f9d551fd370 a2=7ffd7b5b8f68 a3=8 items=3 ppid=4422 pid=40931 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"write_obsidian_\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "45f7247604c2baefc2c1e25ba9e7fc1c62defafbf0a37f832b5f5bfd755b1e32"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-2fd6a619a032",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "write_obsidian_"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 109,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.523:77665): arch=c000003e syscall=59 success=no exit=-2 a0=7ffe33d942b0 a1=7ffe33d94620 a2=7ffe33d94690 a3=55d67c6a4390 items=1 ppid=4422 pid=40931 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"write_obsidian_\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "85443a339ab38baa3e3c4fb20e4b90f868c02a008e15774aaa047d4785081b63"
+          }
+        },
+        {
+          "event_id": "evt-20260801T182825Z-360ab71c4702",
+          "event_type": "unexpected_process",
+          "network": {
+            "local_port": null,
+            "protocol": "other",
+            "remote_ip": "",
+            "remote_port": null
+          },
+          "observed_at": "2026-08-01T18:28:25Z",
+          "score_delta": 45,
+          "service": {
+            "container": "",
+            "domain": "BETTY",
+            "name": "write_obsidian_"
+          },
+          "severity": "medium",
+          "source_kind": "auditd",
+          "suspicious_log_line": {
+            "available": true,
+            "line_number": 114,
+            "line_redacted": "type=SYSCALL msg=audit(1785608905.523:77666): arch=c000003e syscall=59 success=no exit=-2 a0=7ffe33d942b0 a1=7ffe33d94620 a2=7ffe33d94690 a3=55d67c6a4390 items=1 ppid=4422 pid=40931 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"write_obsidian_\" exe=\"/usr/bin/env\" key=\"skynet_exec\"",
+            "path": "/home/jorge/Proyectos/docker/skynet/data/state/live-monitor/runs/20260801T182830798863Z/inputs/auditd.log",
+            "raw_sha256": "2d71492d3f573d472dde92463eab8d5f7003550bcefe0f9aae9078be5cfc25d4"
+          }
+        }
+      ],
+      "incident_id": "inc-20260801T182825Z-efb583ae0aaf",
+      "score": 135,
+      "service": {
+        "container": "",
+        "domain": "BETTY",
+        "name": "write_obsidian_"
+      },
+      "severity": "critical",
+      "updated_at": "2026-08-01T18:28:25Z"
+    }
+  ],
+  "intended_recipient": "urlV human review",
+  "network_send_performed": false,
+  "producer": "SKYNET-urlV-share-bridge",
+  "redaction": {
+    "only_incident_related_lines": true,
+    "raw_line_sha256_included": true,
+    "secrets_redacted": true,
+    "unredacted_raw_logs_included": false
+  },
+  "schema_version": "0.0.1",
+  "source_run_dir": "data/state/live-monitor/runs/20260801T182830798863Z"
+}
