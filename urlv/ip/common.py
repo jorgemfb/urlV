@@ -11,7 +11,12 @@ from pathlib import Path
 from typing import Any
 
 ABUSEIPDB_CHECK_URL = "https://api.abuseipdb.com/api/v2/check"
+# ip-api.com only serves HTTPS to paying customers (IP_API_KEY). The free
+# endpoint is plain HTTP, so its answer is flagged as unauthenticated.
 IP_API_URL = "http://ip-api.com/json/{ip}"
+IP_API_PRO_URL = "https://pro.ip-api.com/json/{ip}"
+COMPONENT_ORDER = ("address", "identity", "geolocation", "abuseipdb", "local_audit", "logs", "reputation", "exposure")
+CHECK_ORDER = ("geolocation", "abuseipdb", "shodan", "censys", "netlas")
 SEARCH_BOT_HINTS = {
     "applebot": "Applebot",
     "baiduspider": "Baiduspider",
@@ -23,6 +28,18 @@ SEARCH_BOT_HINTS = {
     "slurp": "Yahoo Slurp",
     "yandexbot": "YandexBot",
 }
+# Reverse-DNS suffixes the operators document for verifying their crawlers.
+# A PTR or user-agent that merely contains "googlebot" is trivially forged.
+SEARCH_BOT_DOMAINS = {
+    "Googlebot": (".googlebot.com", ".google.com"),
+    "Bingbot": (".search.msn.com",),
+    "Applebot": (".applebot.apple.com",),
+    "YandexBot": (".yandex.com", ".yandex.ru", ".yandex.net"),
+    "Baiduspider": (".baidu.com", ".baidu.jp"),
+    "PetalBot": (".petalsearch.com",),
+    "Yahoo Slurp": (".crawl.yahoo.net",),
+}
+ATTACK_LOG_SIGNALS = ("ssh_bruteforce", "attack_path", "scanner_tool")
 HOSTING_HINTS = (
     "amazon",
     "aws",
@@ -110,6 +127,26 @@ class IPScoreComponent:
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def _as_dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _as_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def _normalize_event(event: dict[str, Any]) -> dict[str, Any]:
+    """Coerce the nested objects of a dossier event to dicts."""
+    normalized = dict(event)
+    for key in ("network", "suspicious_log_line", "service"):
+        normalized[key] = _as_dict(event.get(key))
+    return normalized
+
+
+def _order_index(order: tuple[str, ...], name: str) -> int:
+    return order.index(name) if name in order else len(order)
 
 
 def _extract_timestamp(line: str) -> str | None:
@@ -296,13 +333,18 @@ def _summarize_local_audit(commands: dict[str, dict[str, Any]]) -> dict[str, Any
                 }
             )
 
+    # Only report on probes that actually ran (active ones are opt-in).
     headline_parts = []
-    headline_parts.append("alcanzable por ping" if ping_reachable else "sin respuesta ping")
+    if "ping" in commands:
+        headline_parts.append("alcanzable por ping" if ping_reachable else "sin respuesta ping")
     if reverse:
         headline_parts.append(f"reverse DNS {reverse[0]}")
     if route_hops:
         headline_parts.append(f"ruta aprox. {route_hops} salto(s)")
-    headline_parts.append(f"{len(open_ports)} puerto(s) abierto(s) en top-ports")
+    if "nmap_top_ports" in commands:
+        headline_parts.append(f"{len(open_ports)} puerto(s) abierto(s) en top-ports")
+    if "ping" not in commands and "nmap_top_ports" not in commands:
+        headline_parts.append("solo consultas pasivas (usa --active para ping, ruta y puertos)")
 
     return {
         "headline": "; ".join(headline_parts),

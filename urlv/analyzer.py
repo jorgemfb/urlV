@@ -4,20 +4,22 @@ Trust Analyzer core.
 
 import json
 import os
+import re
 import sqlite3
 import threading
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
-from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlsplit, urlunsplit
 
 import dns.resolver
 import requests
+from rich.markup import escape
 
-from urlv import __version__, render
-from urlv.checks import normalize_check_result
+from urlv import render
+from urlv.checks import normalize_check_result, redact_secrets, redact_value
+from urlv.paths import data_dir
 from urlv.scoring import ScoreComponent, calculate_trust_score
 from urlv.storage import (
     default_db_path,
@@ -27,14 +29,19 @@ from urlv.storage import (
 )
 from urlv.web.common import (
     HTTP_TIMEOUT,
+    HTTP_USER_AGENT,
+    MAX_REDIRECTS,
     TEXT_CACHE_FILES,
+    _host_from_url,
+    _hostname_candidates,
+    _read_limited_body,
     console,
 )
 from urlv.web.feeds import FeedChecksMixin
 from urlv.web.infra import InfraChecksMixin
 from urlv.web.site import SiteChecksMixin
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = data_dir()
 
 
 class WebsiteTrustAnalyzer(FeedChecksMixin, SiteChecksMixin, InfraChecksMixin):
@@ -45,23 +52,35 @@ class WebsiteTrustAnalyzer(FeedChecksMixin, SiteChecksMixin, InfraChecksMixin):
             "timestamp": datetime.now().isoformat(),
             "url": self.url,
             "method": method,
-            "error_message": str(error),
-            "trace": traceback.format_exc(),
+            "error_message": self._redact(error),
+            "trace": self._redact(traceback.format_exc()),
         }
         log_error_to_database(default_db_path(PROJECT_ROOT), entry)
         if getattr(self, "verbose", False):
-            console.print(f"[red]❌ Error {method}: {error}[/red]")
+            console.print(f"[red]❌ Error {method}: {escape(self._redact(error))}[/red]")
+
+    def _redact(self, text):
+        return redact_secrets(text, (getattr(self, "google_api_key", None),))
 
     def __init__(self, url, api_key=None, verbose=False, force_virustotal=False, offline=False):
-        if not url.startswith(("http://", "https://")):
-            self.url = f"https://{url}"
-        else:
-            self.url = url
-        parsed = urlparse(self.url)
-        domain = parsed.netloc.lower()
-        if domain.startswith("www."):
-            domain = domain[4:]
-        self.domain = domain
+        url = url.strip()
+        if not re.match(r"(?i)^https?://", url):
+            url = f"https://{url}"
+        parsed = urlsplit(url)
+        hostname = (parsed.hostname or "").lower().rstrip(".")
+        if not hostname:
+            raise ValueError(f"URL sin host válido: {url}")
+        port = parsed.port  # raises ValueError on a malformed port
+        scheme = parsed.scheme.lower()
+        # Rebuild the URL without userinfo: credentials must never reach the
+        # database, the reports or third-party APIs.
+        netloc = f"[{hostname}]" if ":" in hostname else hostname
+        if port:
+            netloc += f":{port}"
+        self.url = urlunsplit((scheme, netloc, parsed.path, parsed.query, parsed.fragment))
+        self.hostname = hostname
+        self.tls_port = port if (port and scheme == "https") else 443
+        self.domain = hostname[4:] if hostname.startswith("www.") else hostname
         self.google_api_key = api_key or os.getenv("GOOGLE_SAFE_BROWSING_API_KEY")
         self.verbose = verbose
         self.force_virustotal = force_virustotal
@@ -85,10 +104,12 @@ class WebsiteTrustAnalyzer(FeedChecksMixin, SiteChecksMixin, InfraChecksMixin):
         self._resolver.lifetime = 6
 
     def _set_result(self, key, value):
+        value = redact_value(value, (self.google_api_key,))
         with self._state_lock:
             self.results[key] = normalize_check_result(key, value)
 
     def _add_score(self, score=0, max_score=0, category="core", name=None, status="ok", reason=""):
+        reason = self._redact(reason)
         with self._state_lock:
             if category == "optional":
                 self.optional_score += score
@@ -105,7 +126,7 @@ class WebsiteTrustAnalyzer(FeedChecksMixin, SiteChecksMixin, InfraChecksMixin):
         if not report:
             return
         with self._state_lock:
-            self.skipped_checks.append({"check": check, "reason": reason})
+            self.skipped_checks.append({"check": check, "reason": self._redact(reason)})
 
     def _log(self, message):
         if self.verbose:
@@ -122,10 +143,34 @@ class WebsiteTrustAnalyzer(FeedChecksMixin, SiteChecksMixin, InfraChecksMixin):
             if hit not in self.blacklist_hits:
                 self.blacklist_hits.append(hit)
 
+    def _reputation_urls(self):
+        """Original URL plus the final URL after redirects, once it is known.
+
+        Only peeks at the cached response; analyze() makes sure the page has
+        been fetched before the reputation checks run.
+        """
+        urls = [self.url]
+        final = getattr(self._http_response, "url", None)
+        if isinstance(final, str) and final and final.rstrip("/") != self.url.rstrip("/"):
+            urls.append(final)
+        return urls
+
+    def _reputation_hosts(self):
+        hosts = _hostname_candidates(self.domain)
+        for url in self._reputation_urls()[1:]:
+            final_host = _host_from_url(url)
+            if final_host:
+                for candidate in _hostname_candidates(final_host):
+                    if candidate not in hosts:
+                        hosts.append(candidate)
+        return hosts
+
     def _url_variants(self):
-        variants = {self.url}
-        variants.add(self.url.rstrip("/"))
-        variants.add(self.url.rstrip("/") + "/")
+        variants = set()
+        for url in self._reputation_urls():
+            variants.add(url)
+            variants.add(url.rstrip("/"))
+            variants.add(url.rstrip("/") + "/")
         return {v for v in variants if v}
 
     def _cache_path(self, name):
@@ -166,13 +211,21 @@ class WebsiteTrustAnalyzer(FeedChecksMixin, SiteChecksMixin, InfraChecksMixin):
                 raise self._http_error
             try:
                 session = requests.Session()
-                session.headers.update({"User-Agent": f"urlV/{__version__}"})
-                self._http_response = session.get(
+                session.max_redirects = MAX_REDIRECTS
+                session.headers.update({"User-Agent": HTTP_USER_AGENT})
+                response = session.get(
                     self.url,
                     timeout=HTTP_TIMEOUT,
                     allow_redirects=True,
                     verify=True,
+                    stream=True,
                 )
+                body, truncated = _read_limited_body(response)
+                # Hand the capped body to requests so .text/.content keep working.
+                response._content = body
+                response._content_consumed = True
+                response.body_truncated = truncated
+                self._http_response = response
                 return self._http_response
             except Exception as e:
                 self._http_error = e
@@ -261,7 +314,7 @@ class WebsiteTrustAnalyzer(FeedChecksMixin, SiteChecksMixin, InfraChecksMixin):
     # ---------------- ANALYZE ----------------
 
     def analyze(self):
-        console.print(f"🔍 Analizando: [cyan]{self.url}[/cyan]")
+        console.print(f"🔍 Analizando: [cyan]{escape(self.url)}[/cyan]")
         if self.verbose:
             console.print("=" * 70)
         checks = [
@@ -278,18 +331,33 @@ class WebsiteTrustAnalyzer(FeedChecksMixin, SiteChecksMixin, InfraChecksMixin):
             self._check_censys,
             self._check_netlas,
             self._check_project_sonar,
+            self._check_virustotal,
         ]
-        with ThreadPoolExecutor(max_workers=8) as ex:
-            futures = {ex.submit(c): c.__name__ for c in checks}
+        # These also look up the final URL after redirects, so they wait for
+        # the page fetch (shared and cached) before running.
+        needs_final_url = {"_check_phishing_api", "_check_blacklists", "_check_virustotal"}
+
+        def after_fetch(check):
+            try:
+                self._fetch_url()
+            except Exception:
+                pass
+            check()
+
+        with ThreadPoolExecutor(max_workers=len(checks)) as ex:
+            futures = {}
+            for c in checks:
+                name = getattr(c, "__name__", "check")
+                if name in needs_final_url:
+                    futures[ex.submit(after_fetch, c)] = name
+                else:
+                    futures[ex.submit(c)] = name
             for f in as_completed(futures):
                 try:
                     f.result()
                 except Exception as e:
                     self.log_error(futures[f], e)
         self._calculate_trust_score()
-        if not self.offline:
-            self._check_virustotal()
-            self._calculate_trust_score()
         return self.results
 
     # ---------------- SSL ----------------
@@ -350,7 +418,7 @@ class WebsiteTrustAnalyzer(FeedChecksMixin, SiteChecksMixin, InfraChecksMixin):
         except Exception as e:
             self.log_error("save_to_database", e)
             if self.verbose:
-                console.print(f"[red]❌ No se pudo guardar el análisis:[/red] {e}")
+                console.print(f"[red]❌ No se pudo guardar el análisis:[/red] {escape(str(e))}")
 
     # ---------------- Consultar DB ----------------
 

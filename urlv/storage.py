@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from urlv.paths import data_dir
+
 
 def default_db_path(project_root: Path | None = None) -> str:
-    root = project_root or Path(__file__).resolve().parent.parent
+    root = project_root or data_dir()
     return str(root / "trust_analysis.db")
 
 
 def log_error_to_database(db_path: str, entry: dict[str, Any]) -> None:
     try:
-        with sqlite3.connect(db_path, timeout=10) as conn:
+        with closing(sqlite3.connect(db_path, timeout=10)) as conn, conn:
             cur = conn.cursor()
             cur.execute(
                 """CREATE TABLE IF NOT EXISTS audit_errors(
@@ -42,7 +45,7 @@ def log_error_to_database(db_path: str, entry: dict[str, Any]) -> None:
 
 
 def save_results(db_path: str, url: str, domain: str, results: dict[str, Any]) -> None:
-    with sqlite3.connect(db_path) as conn:
+    with closing(sqlite3.connect(db_path, timeout=10)) as conn, conn:
         cursor = conn.cursor()
         cursor.execute(
             """CREATE TABLE IF NOT EXISTS trust_analysis (
@@ -57,6 +60,7 @@ def save_results(db_path: str, url: str, domain: str, results: dict[str, Any]) -
                 raw_data TEXT
             )"""
         )
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_trust_analysis_domain ON trust_analysis(domain)")
         score = results.get("trust_score", {})
         cursor.execute(
             """INSERT INTO trust_analysis (
@@ -69,13 +73,13 @@ def save_results(db_path: str, url: str, domain: str, results: dict[str, Any]) -
                 score.get("max", 0),
                 score.get("percentage", 0.0),
                 score.get("rating", ""),
-                json.dumps(results, indent=2, default=str),
+                json.dumps(results, separators=(",", ":"), default=str),
             ),
         )
 
 
 def save_ip_scan_conclusions(db_path: str, results: dict[str, Any]) -> None:
-    with sqlite3.connect(db_path) as conn:
+    with closing(sqlite3.connect(db_path, timeout=10)) as conn, conn:
         cursor = conn.cursor()
         cursor.execute(
             """CREATE TABLE IF NOT EXISTS ip_scan_conclusions (
@@ -101,6 +105,7 @@ def save_ip_scan_conclusions(db_path: str, results: dict[str, Any]) -> None:
         _ensure_column(cursor, "ip_scan_conclusions", "local_audit_summary", "TEXT")
         _ensure_column(cursor, "ip_scan_conclusions", "operational_summary", "TEXT")
         _ensure_column(cursor, "ip_scan_conclusions", "informational_summary", "TEXT")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_ip_scan_conclusions_ip ON ip_scan_conclusions(ip)")
         score = results.get("trust_score", {})
         activity = results.get("activity", {})
         logs = results.get("logs", {})
@@ -128,7 +133,7 @@ def save_ip_scan_conclusions(db_path: str, results: dict[str, Any]) -> None:
                 report.get("operational_summary", ""),
                 report.get("informational_summary", ""),
                 json.dumps(results.get("conclusions", []), indent=2, default=str),
-                json.dumps(results, indent=2, default=str),
+                json.dumps(results, separators=(",", ":"), default=str),
             ),
         )
 
@@ -150,7 +155,7 @@ def query_database(db_path: str, domain: str | None = None, limit: int = 10) -> 
     if not Path(db_path).exists():
         return []
     try:
-        with sqlite3.connect(db_path) as conn:
+        with closing(sqlite3.connect(db_path, timeout=10)) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='trust_analysis'"

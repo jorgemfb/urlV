@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,11 +19,14 @@ from urlv.ip.common import (
     SSH_FAILURE_HINTS,
     SUSPICIOUS_PATH_HINTS,
     USER_AGENT_RE,
+    _as_dict,
+    _as_list,
     _extract_timestamp,
     _iter_incidents,
     _load_json_payloads,
     _max_timestamp,
     _min_timestamp,
+    _normalize_event,
     _service_label,
     _unique_archive_path,
 )
@@ -69,6 +73,10 @@ class LogAnalysisMixin:
             self._audited_log_files.append(log_file)
             files_scanned += 1
             dossier_events = self._summarize_dossier_file(log_file)
+            if dossier_events is not None and not dossier_events:
+                # Parsed as a dossier and the IP is not in it: no need to read
+                # the same file again line by line.
+                continue
             if dossier_events:
                 rel_file = str(log_file.relative_to(self.logs_dir))
                 files_with_matches.add(rel_file)
@@ -110,8 +118,10 @@ class LogAnalysisMixin:
                         line_count += 1
                         total_lines_scanned += 1
                         if line_count > MAX_LOG_LINES_PER_FILE:
+                            self._truncated_log_files.add(log_file)
+                            signals[f"archivo truncado a {MAX_LOG_LINES_PER_FILE} lineas: {log_file.name}"] += 1
                             break
-                        if self.ip not in line:
+                        if not self._mentions_ip(line):
                             continue
                         matched_lines += 1
                         rel_file = str(log_file.relative_to(self.logs_dir))
@@ -163,40 +173,54 @@ class LogAnalysisMixin:
         if matched_lines:
             self._add_component("logs", max(0, 20 - min(20, signals.get("attack_path", 0) * 4 + signals.get("ssh_bruteforce", 0) * 5 + signals.get("scanner_tool", 0) * 4)), 20, "warning" if signals else "ok", f"{matched_lines} evento(s) en logs")
         else:
-            self._add_component("logs", 10, 20, "not_found", "Sin eventos de esa IP en logs locales")
+            # No evidence either way: do not count it for or against the IP.
+            self._add_component("logs", 0, 0, "not_found", "Sin eventos de esa IP en logs locales")
 
     def _iter_log_files(self) -> list[Path]:
-        archive_root = (self.logs_dir / "archive").resolve()
-        files = [
-            path
-            for path in self.logs_dir.rglob("*")
-            if path.is_file()
-            and not path.name.startswith(".")
-            and archive_root not in path.resolve().parents
-            and (path.suffix.lower() in LOG_SUFFIXES or "log" in path.name.lower())
-        ]
+        files: list[Path] = []
+        for root, dirs, names in os.walk(self.logs_dir):
+            if Path(root) == self.logs_dir and "archive" in dirs:
+                # Prune instead of walking an archive that grows on every run.
+                dirs.remove("archive")
+            for name in names:
+                path = Path(root) / name
+                if (
+                    not name.startswith(".")
+                    and (path.suffix.lower() in LOG_SUFFIXES or "log" in name.lower())
+                    and path.is_file()
+                ):
+                    files.append(path)
         return sorted(files, key=lambda path: str(path))[:MAX_LOG_FILES]
 
-    def _summarize_dossier_file(self, path: Path) -> list[dict[str, Any]]:
+    def _summarize_dossier_file(self, path: Path) -> list[dict[str, Any]] | None:
+        """Events for this IP in a SKYNET dossier; None if the file is not one."""
         if path.suffix.lower() not in {".json", ".jsonl"}:
-            return []
+            return None
         events: list[dict[str, Any]] = []
         try:
             payloads = _load_json_payloads(path)
         except (OSError, json.JSONDecodeError):
-            return []
+            return None
+        if not any(_iter_incidents(payload) for payload in payloads):
+            return None
         rel_file = str(path.relative_to(self.logs_dir))
         for payload in payloads:
             for incident in _iter_incidents(payload):
-                attacker = incident.get("attacker") or {}
+                # Dossiers come from another system: tolerate wrong shapes
+                # instead of aborting the whole scan on one bad record.
+                attacker = _as_dict(incident.get("attacker"))
                 incident_ip = str(attacker.get("ip") or "")
-                incident_events = incident.get("events") or []
+                incident_events = [
+                    _normalize_event(event)
+                    for event in _as_list(incident.get("events"))
+                    if isinstance(event, dict)
+                ]
                 incident_matches = incident_ip == self.ip
                 event_matches = [
                     event
                     for event in incident_events
                     if str((event.get("network") or {}).get("remote_ip") or "") == self.ip
-                    or self.ip in str((event.get("suspicious_log_line") or {}).get("line_redacted") or "")
+                    or self._mentions_ip(str((event.get("suspicious_log_line") or {}).get("line_redacted") or ""))
                 ]
                 if not incident_matches and not event_matches:
                     continue
@@ -207,17 +231,19 @@ class LogAnalysisMixin:
         return events
 
     def _summarize_dossier_event(self, file_name: str, incident: dict[str, Any], event: dict[str, Any]) -> dict[str, Any]:
-        service = event.get("service") or incident.get("service") or {}
-        decision = incident.get("decision") or {}
-        network = event.get("network") or {}
-        log_line = event.get("suspicious_log_line") or {}
+        service = _as_dict(event.get("service")) or _as_dict(incident.get("service"))
+        decision = _as_dict(incident.get("decision"))
+        network = _as_dict(event.get("network"))
+        log_line = _as_dict(event.get("suspicious_log_line"))
         raw_line = str(log_line.get("line_redacted") or "")
-        parsed_line = self._summarize_log_line(raw_line, file_name, int(log_line.get("line_number") or 0))
+        line_number = log_line.get("line_number")
+        parsed_line = self._summarize_log_line(raw_line, file_name, line_number if isinstance(line_number, int) else 0)
         event_type = event.get("event_type") or incident.get("event_type")
         signals = list(parsed_line.get("signals", []))
         if event_type == "unexpected_process":
             signals.append("unexpected_process")
-        if incident.get("score", 0) >= 80:
+        incident_score = incident.get("score")
+        if isinstance(incident_score, (int, float)) and incident_score >= 80:
             signals.append("high_skynet_score")
         return {
             "file": file_name,
@@ -264,6 +290,9 @@ class LogAnalysisMixin:
             try:
                 if not source.exists():
                     errors.append({"file": str(source), "error": "archivo no encontrado al archivar"})
+                    continue
+                if source in self._truncated_log_files:
+                    errors.append({"file": str(source), "error": "no archivado: solo se leyo parcialmente"})
                     continue
                 relative = source.relative_to(self.logs_dir)
                 destination = _unique_archive_path(archive_dir / relative)
