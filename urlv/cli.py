@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from rich.console import Console
 from rich.table import Table
 
+from urlv import __version__
 from urlv.analyzer import WebsiteTrustAnalyzer
 from urlv.ip_analyzer import IPTrustAnalyzer
 from urlv.render import export_html, export_json, print_ip_summary, print_safe_tips
@@ -34,6 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Trust Analyzer v5.1",
         epilog="Ejemplos: urlv ejemplo.com | urlv --scan 8.8.8.8 | urlv --query --domain ejemplo.com",
     )
+    parser.add_argument("--version", action="version", version=f"urlV {__version__}")
     parser.add_argument("url", nargs="?", help="URL a analizar")
     parser.add_argument("--scan", metavar="IP", help="Analiza una IP en vez de una URL")
     parser.add_argument("--scan-dir", default=str(PROJECT_ROOT / "scan"), help="Directorio scan con logs a auditar y archivar")
