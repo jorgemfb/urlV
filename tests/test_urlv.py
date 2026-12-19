@@ -10,12 +10,12 @@ from unittest.mock import patch
 
 from urlv import cli
 from urlv.analyzer import WebsiteTrustAnalyzer
-from urlv.analyzer import _escape_urlscan_query_value
-from urlv.analyzer import _registrable_domain
-from urlv.analyzer import _parse_hosts_domains
+from urlv.web.common import _escape_urlscan_query_value
+from urlv.web.common import _registrable_domain
+from urlv.web.common import _parse_hosts_domains
 from urlv.checks import normalize_check_result
 from urlv.ip_analyzer import IPTrustAnalyzer
-from urlv.ip_analyzer import _summarize_local_audit
+from urlv.ip.common import _summarize_local_audit
 from urlv.render import export_html, export_json
 from urlv.scoring import calculate_trust_score
 from urlv.storage import save_ip_scan_conclusions
@@ -40,7 +40,7 @@ class AnalyzerTests(unittest.TestCase):
                 country=None,
             )
 
-        with patch("urlv.analyzer.whois.whois", noisy_whois):
+        with patch("urlv.web.site.whois.whois", noisy_whois):
             analyzer._check_domain_info()
 
         self.assertEqual(analyzer.results["domain"]["warning"], "socket warning")
@@ -219,7 +219,7 @@ class AnalyzerTests(unittest.TestCase):
 
         with (
             patch.dict("urlv.analyzer.os.environ", {"PHISHTANK_ENABLED": "1"}, clear=True),
-            patch("urlv.analyzer.requests.post", bad_post),
+            patch("requests.post", bad_post),
         ):
             result = analyzer._check_phishtank()
 
@@ -249,7 +249,7 @@ class AnalyzerTests(unittest.TestCase):
 
         with (
             patch.dict("urlv.analyzer.os.environ", {"URLHAUS_AUTH_KEY": "secret"}, clear=True),
-            patch("urlv.analyzer.requests.post", fake_post),
+            patch("requests.post", fake_post),
         ):
             result = analyzer._check_urlhaus()
 
@@ -277,7 +277,7 @@ class AnalyzerTests(unittest.TestCase):
     def test_stevenblack_hosts_detects_cached_domain_as_warning(self):
         analyzer = WebsiteTrustAnalyzer("ads.example.com")
         hosts = "0.0.0.0 ads.example.com\n"
-        analyzer._read_text_cache = lambda name, ttl: hosts
+        analyzer._read_text_cache = lambda name, _ttl: hosts
 
         result = analyzer._check_stevenblack_hosts()
 
@@ -288,7 +288,7 @@ class AnalyzerTests(unittest.TestCase):
 
     def test_stevenblack_hosts_without_match_is_clean(self):
         analyzer = WebsiteTrustAnalyzer("example.com")
-        analyzer._read_text_cache = lambda name, ttl: "0.0.0.0 ads.example.com\n"
+        analyzer._read_text_cache = lambda name, _ttl: "0.0.0.0 ads.example.com\n"
 
         result = analyzer._check_stevenblack_hosts()
 
@@ -368,7 +368,7 @@ class AnalyzerTests(unittest.TestCase):
 
         with (
             patch.dict("urlv.analyzer.os.environ", {"URLSCAN_API_KEY": "secret"}, clear=True),
-            patch("urlv.analyzer.requests.get", fake_get),
+            patch("requests.get", fake_get),
         ):
             result = analyzer._check_urlscan_search()
 
@@ -460,7 +460,7 @@ class AnalyzerTests(unittest.TestCase):
                 {"CENSYS_API_TOKEN": "token", "CENSYS_ORGANIZATION_ID": "org-id"},
                 clear=True,
             ),
-            patch("urlv.analyzer.requests.get", fake_get),
+            patch("requests.get", fake_get),
         ):
             analyzer._check_censys()
 
@@ -509,7 +509,7 @@ class AnalyzerTests(unittest.TestCase):
 
         with (
             patch.dict("urlv.analyzer.os.environ", {"NETLAS_API_KEY": "netlas-token"}, clear=True),
-            patch("urlv.analyzer.requests.get", fake_get),
+            patch("requests.get", fake_get),
         ):
             analyzer._check_netlas()
 
@@ -862,7 +862,7 @@ class IPAnalyzerTests(unittest.TestCase):
 class CliTests(unittest.TestCase):
     def test_positive_limit_validation(self):
         self.assertEqual(cli.positive_int("3"), 3)
-        with self.assertRaises(Exception):
+        with self.assertRaises(cli.argparse.ArgumentTypeError):
             cli.positive_int("0")
 
     def test_safe_tips_does_not_require_url(self):

@@ -27,5 +27,14 @@ urlv = "urlv.cli:main"
 [tool.setuptools.dynamic]
 version = {attr = "urlv.__version__"}
 
-[tool.setuptools]
-packages = ["urlv", "urlv.dictionaries"]
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["urlv*"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["F", "E9", "B"]

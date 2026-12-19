@@ -1,4 +1,4 @@
-# diccionario/threat_map.py
+# dictionaries/threat_map.py
 # Traducción de tipos de amenazas de Google SafeBrowsing
 
 THREAT_MAP_ES = {
