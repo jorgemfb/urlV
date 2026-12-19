@@ -41,12 +41,18 @@ Los análisis nuevos se guardan en `trust_analysis.db`, que es un artefacto loca
 ignorado por Git.
 
 `--scan IP` analiza una direccion IP sin cambiar el flujo de analisis de URLs.
-Primero hace una auditoria propia con las herramientas locales disponibles
-(`whois`, `dig`, `ping`, `tracepath`/`traceroute`, `nmap`) y timeouts cortos.
+Primero hace una auditoria propia pasiva con las herramientas locales
+disponibles (`whois`, `dig`), que consultan registros y DNS sin tocar la IP.
+Con `--active` añade sondeos directos (`ping`, `tracepath`/`traceroute`, `nmap`
+top-20): envian trafico al objetivo y le revelan tu direccion, asi que usalo
+solo con autorizacion.
 Luego usa el log que haya en la carpeta `scan/` del proyecto, o la ruta indicada
 con `--scan-dir`, buscando actividad de esa IP en logs tipo access/error/auth.
-Tras la auditoria mueve los logs revisados a `scan/archive/<timestamp>/`,
-preservando subcarpetas, para que el siguiente scan no repita los mismos eventos.
+Los logs se dejan en su sitio, de modo que puedes escanear varias IPs sobre la
+misma evidencia. Con `--archive` los logs revisados se mueven a
+`scan/archive/<timestamp>/`, preservando subcarpetas; no lo uses sobre
+directorios de logs vivos (p. ej. `/var/log`). La carpeta `scan/` contiene datos
+operativos reales y esta ignorada por Git.
 La intencion real no se atribuye de forma absoluta: se reporta como inferencia
 con confianza, senales, resumen operativo, resumen informativo y conclusiones.
 
@@ -59,6 +65,12 @@ OpenPhish, PhishTank, StevenBlack hosts, Spamhaus DBL, urlscan.io, VirusTotal,
 Shodan, Censys, Netlas, AbuseIPDB y geolocalizacion IP. Los checks omitidos se
 marcan como no concluyentes y no penalizan el score base.
 
+## Códigos de salida
+
+- `0`: análisis completado (o `--query`, `--safe-tips`).
+- `2`: URL o IP no válida, o argumentos incorrectos.
+- `3`: el veredicto es `PELIGROSA`.
+
 ## Variables de entorno
 
 - `GOOGLE_SAFE_BROWSING_API_KEY`: activa Google Safe Browsing.
@@ -70,7 +82,14 @@ marcan como no concluyentes y no penalizan el score base.
 - `CENSYS_API_TOKEN`: activa consulta de host por IP en Censys Platform API.
 - `CENSYS_ORGANIZATION_ID`: opcional; se envía como `X-Organization-ID`.
 - `NETLAS_API_KEY`: activa consulta de host en Netlas Host Info API.
-- `ABUSEIPDB_API_KEY`: activa reputacion de abuso por IP en AbuseIPDB.
+- `ABUSEIPDB_API_KEY`: activa reputacion de abuso por IP en AbuseIPDB. Sin
+  ella, un `--scan` nunca califica una IP como confiable: queda `NO CONCLUYENTE`.
+- `IP_API_KEY`: opcional; usa el endpoint HTTPS de pago de ip-api.com. Sin ella
+  la geolocalizacion viaja por HTTP en claro y el resultado lleva
+  `authenticated_transport: false`.
+- `URLV_HOME`: opcional; directorio para `.env`, `trust_analysis.db`, `.cache/`
+  y `scan/`. Por defecto es el checkout del proyecto o, si urlV esta instalado
+  con pip, `~/.local/share/urlv`.
 - `PHISHTANK_ENABLED=1`: activa PhishTank. Por defecto queda apagado para no
   reportarlo como fuente omitida si no se usa.
 - `SPAMHAUS_DBL_ENABLED=1`: activa consultas DNS a Spamhaus DBL. Déjalo en `0`
@@ -133,6 +152,7 @@ Estados del JSON:
 - `urlv/scoring.py`: cálculo de score y veredicto.
 - `urlv/storage.py`: persistencia SQLite.
 - `urlv/render.py`: salida Rich y exportación JSON/HTML.
+- `urlv/paths.py`: ubicación de los datos locales.
 - `urlv/dictionaries/`: traducciones de países y amenazas.
 
 ## Validación

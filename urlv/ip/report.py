@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from urlv.ip.common import (
     ABUSE_CATEGORIES,
+    ATTACK_LOG_SIGNALS,
     HOSTING_HINTS,
     SCANNER_CATEGORIES,
     SEARCH_BOT_HINTS,
@@ -63,9 +64,19 @@ class IPReportMixin:
             actor_type = "bot"
             activity_type = "indexing_bot"
             confidence = "medium"
-            bot_label = bot_name or "user-agent conocido"
-            intent = f"Probable bot de indexado ({bot_label}) si el reverse DNS/user-agent pertenece realmente al operador."
-            signals.append(f"senales compatibles con bot de indexado: {bot_label}")
+            verified_bot = self._verified_search_bot()
+            if verified_bot:
+                confidence = "high"
+                intent = f"Bot de indexado verificado ({verified_bot}): el reverse DNS pertenece al operador y resuelve de vuelta a la IP."
+                signals.append(f"bot de indexado verificado por DNS: {verified_bot}")
+            else:
+                confidence = "low"
+                bot_label = bot_name or "user-agent conocido"
+                intent = (
+                    f"Se presenta como bot de indexado ({bot_label}) pero no esta verificado por DNS; "
+                    "el reverse DNS y el user-agent se pueden falsificar."
+                )
+                signals.append(f"dice ser bot de indexado sin verificar: {bot_label}")
         elif categories.intersection({ABUSE_CATEGORIES[c] for c in SCANNER_CATEGORIES if c in ABUSE_CATEGORIES}):
             actor_type = "bot_or_compromised_host"
             activity_type = "scanner_or_attacker"
@@ -240,10 +251,13 @@ class IPReportMixin:
                 f"Scan audito {logs_info.get('files_scanned', 0)} archivo(s), "
                 f"con {logs_info.get('matched_lines', 0)} evento(s) de la IP."
             )
-            operational_items.append(
-                f"Archivo de scan: {archive.get('files_archived', 0)} archivo(s) movido(s) a "
-                f"{archive.get('archive_dir') or 'sin archivo'}."
-            )
+            if archive:
+                operational_items.append(
+                    f"Archivo de scan: {archive.get('files_archived', 0)} archivo(s) movido(s) a "
+                    f"{archive.get('archive_dir') or 'sin archivo'}."
+                )
+            else:
+                operational_items.append("Logs conservados en su sitio (usa --archive para moverlos).")
         if signals:
             operational_items.append(
                 "Senales principales: "
@@ -308,7 +322,8 @@ class IPReportMixin:
 
     def _calculate_score(self) -> None:
         if not any(component.name == "abuseipdb" for component in self.components):
-            self._add_component("reputation", 20, 40, "skipped", "Sin fuente de reputacion autenticada")
+            # Unknown reputation is not half-good reputation: leave it out of the score.
+            self._add_component("reputation", 0, 0, "skipped", "Sin fuente de reputacion autenticada")
 
         exposure_penalty = 0
         activity = self.results.get("activity", {})
@@ -335,8 +350,13 @@ class IPReportMixin:
             and not self.results[name].get("skipped")
             for name in ("geolocation", "abuseipdb", "shodan", "censys", "netlas")
         )
+        attacked_us = any(name in log_signals for name in ATTACK_LOG_SIGNALS)
         rating = "PELIGROSA" if critical else "NO CONFIABLE"
-        if not critical and not has_external_context:
+        if attacked_us and not critical:
+            # First-hand evidence of attack traffic in our own logs outweighs
+            # a clean-looking score or the absence of external sources.
+            rating = "NO CONFIABLE"
+        elif not critical and not has_external_context:
             rating = "NO CONCLUYENTE"
         elif not critical:
             if percentage >= 80:
@@ -347,6 +367,11 @@ class IPReportMixin:
                 rating = "MODERADO"
             elif percentage >= 35:
                 rating = "POCO CONFIABLE"
+            abuse = self.results.get("abuseipdb")
+            has_reputation = isinstance(abuse, dict) and bool(abuse) and not abuse.get("skipped")
+            if not has_reputation and percentage >= 65:
+                # Geolocation or exposure data alone cannot vouch for an IP.
+                rating = "NO CONCLUYENTE"
         self.results["trust_score"] = {
             "score_version": 1,
             "score": score,

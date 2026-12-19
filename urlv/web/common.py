@@ -1,6 +1,12 @@
 """Constantes y utilidades compartidas por los checks de URL."""
 
+import contextlib
+import io
+import sys
+import threading
+import time
 import warnings
+from urllib.parse import urlsplit
 
 import tldextract
 from rich.console import Console
@@ -12,6 +18,14 @@ TEXT_CACHE_FILES = {
     "stevenblack_hosts": "stevenblack_hosts.txt",
 }
 HTTP_TIMEOUT = (5, 10)
+# Phishing kits often serve a decoy to obvious scanners, so look like a browser.
+HTTP_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/126.0.0.0 Safari/537.36"
+)
+MAX_BODY_BYTES = 2_000_000
+FETCH_DEADLINE_SECONDS = 30
+MAX_REDIRECTS = 10
 FEED_TIMEOUT = (5, 15)
 STEVENBLACK_HOSTS_URL = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
 SPAMHAUS_DBL_ZONE = "dbl.spamhaus.org"
@@ -105,3 +119,123 @@ def _summarize_netlas_port(port):
         "transport_protocol": port.get("prot4"),
         "application_protocol": port.get("prot7"),
     }
+
+
+class _ThreadScopedStream:
+    """Stream proxy that captures writes from one thread and passes the rest through."""
+
+    def __init__(self, original, owner, buffer):
+        self._original = original
+        self._owner = owner
+        self._buffer = buffer
+
+    def write(self, data):
+        if threading.get_ident() == self._owner:
+            return self._buffer.write(data)
+        return self._original.write(data)
+
+    def flush(self):
+        self._original.flush()
+
+    def __getattr__(self, name):
+        return getattr(self._original, name)
+
+
+@contextlib.contextmanager
+def _capture_thread_output():
+    """Capture stdout/stderr of the calling thread only.
+
+    contextlib.redirect_stdout swaps sys.stdout for the whole process, which
+    swallowed the output of the other checks running in parallel.
+    """
+    out, err = io.StringIO(), io.StringIO()
+    owner = threading.get_ident()
+    original_out, original_err = sys.stdout, sys.stderr
+    sys.stdout = _ThreadScopedStream(original_out, owner, out)
+    sys.stderr = _ThreadScopedStream(original_err, owner, err)
+    try:
+        yield out, err
+    finally:
+        sys.stdout, sys.stderr = original_out, original_err
+
+
+def _read_limited_body(response, max_bytes=MAX_BODY_BYTES, deadline_seconds=FETCH_DEADLINE_SECONDS):
+    """Read at most max_bytes of a streamed response within an overall deadline.
+
+    Returns (body, truncated). read1() returns after a single socket read, so a
+    server that drips bytes cannot hold the analysis open past the deadline
+    (plus one read timeout).
+    """
+    deadline = time.monotonic() + deadline_seconds
+    chunks = []
+    size = 0
+    truncated = False
+    raw = response.raw
+    read1 = getattr(raw, "read1", None)
+    try:
+        while True:
+            if read1 is not None:
+                chunk = read1(65536, decode_content=True)
+            else:
+                chunk = raw.read(8192, decode_content=True)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+            if size >= max_bytes or time.monotonic() > deadline:
+                truncated = True
+                break
+    finally:
+        response.close()
+    return b"".join(chunks)[:max_bytes], truncated
+
+
+def _first_text(value):
+    """WHOIS fields are sometimes lists; keep the first value as text."""
+    if isinstance(value, (list, tuple)):
+        value = next((item for item in value if item), None)
+    return str(value) if value is not None else None
+
+
+def _cookie_flags(set_cookie_headers):
+    """Evaluate cookie attributes from individual Set-Cookie headers.
+
+    Attributes are parsed, not substring-matched, so a cookie *value* that
+    contains "secure" does not count. Secure and SameSite must be on every
+    cookie; HttpOnly on at least one, since script-readable cookies (CSRF
+    tokens, preferences) are legitimate.
+    """
+    per_cookie = []
+    for header in set_cookie_headers:
+        attributes = {
+            part.split("=", 1)[0].strip().lower()
+            for part in header.split(";")[1:]
+        }
+        per_cookie.append(attributes)
+    if not per_cookie:
+        return {"httponly": False, "secure": False, "samesite": False}
+    return {
+        "httponly": any("httponly" in attrs for attrs in per_cookie),
+        "secure": all("secure" in attrs for attrs in per_cookie),
+        "samesite": all("samesite" in attrs for attrs in per_cookie),
+    }
+
+
+def _set_cookie_headers(response):
+    """Individual Set-Cookie headers; requests folds them into one string."""
+    raw_headers = getattr(getattr(response, "raw", None), "headers", None)
+    getlist = getattr(raw_headers, "getlist", None)
+    if callable(getlist):
+        values = getlist("Set-Cookie")
+        if values:
+            return list(values)
+    folded = {k.lower(): v for k, v in response.headers.items()}.get("set-cookie")
+    return [folded] if folded else []
+
+
+def _host_from_url(url):
+    try:
+        host = (urlsplit(url).hostname or "").lower().rstrip(".")
+    except ValueError:
+        return ""
+    return host[4:] if host.startswith("www.") else host

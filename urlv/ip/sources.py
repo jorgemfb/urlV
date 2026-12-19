@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import os
 import socket
 
@@ -11,7 +12,9 @@ import shodan
 from urlv.ip.common import (
     ABUSE_CATEGORIES,
     ABUSEIPDB_CHECK_URL,
+    IP_API_PRO_URL,
     IP_API_URL,
+    SEARCH_BOT_DOMAINS,
 )
 from urlv.web.common import CENSYS_HOST_URL, HTTP_TIMEOUT, NETLAS_HOST_URL
 
@@ -35,27 +38,56 @@ class IPSourceChecksMixin:
     def _check_reverse_dns(self) -> None:
         try:
             hostname, aliases, _addresses = socket.gethostbyaddr(self.ip)
-            self.results["reverse_dns"] = {"hostname": hostname, "aliases": aliases[:5]}
+            self.results["reverse_dns"] = {
+                "hostname": hostname,
+                "aliases": aliases[:5],
+                "forward_confirmed": self._forward_confirms(hostname),
+            }
             self._add_component("identity", 8, 10, "ok", "Reverse DNS disponible")
         except Exception as exc:
             self.results["reverse_dns"] = {"hostname": None, "aliases": [], "error": str(exc)}
             self._add_component("identity", 4, 10, "warning", "Sin reverse DNS verificable")
+
+    def _forward_confirms(self, hostname: str) -> bool:
+        """True if the PTR hostname resolves back to this IP (FCrDNS)."""
+        try:
+            infos = socket.getaddrinfo(hostname, None)
+        except OSError:
+            return False
+        for info in infos:
+            try:
+                if ipaddress.ip_address(info[4][0].split("%", 1)[0]) == self.address:
+                    return True
+            except ValueError:
+                continue
+        return False
+
+    def _verified_search_bot(self) -> str | None:
+        reverse = self.results.get("reverse_dns") or {}
+        hostname = str(reverse.get("hostname") or "").lower().rstrip(".")
+        if not hostname or not reverse.get("forward_confirmed"):
+            return None
+        for bot, suffixes in SEARCH_BOT_DOMAINS.items():
+            if any(hostname.endswith(suffix) for suffix in suffixes):
+                return bot
+        return None
 
     def _check_geolocation(self) -> None:
         if self.offline:
             self.results["geolocation"] = self._mark_skipped("geolocation", "Modo offline")
             return
         try:
-            response = requests.get(
-                IP_API_URL.format(ip=self.ip),
-                params={
-                    "fields": (
-                        "status,message,country,countryCode,regionName,city,lat,lon,"
-                        "isp,org,as,asname,proxy,hosting,mobile,query,reverse"
-                    )
-                },
-                timeout=HTTP_TIMEOUT,
-            )
+            params = {
+                "fields": (
+                    "status,message,country,countryCode,regionName,city,lat,lon,"
+                    "isp,org,as,asname,proxy,hosting,mobile,query,reverse"
+                )
+            }
+            api_key = os.getenv("IP_API_KEY")
+            if api_key:
+                params["key"] = api_key
+            endpoint = IP_API_PRO_URL if api_key else IP_API_URL
+            response = requests.get(endpoint.format(ip=self.ip), params=params, timeout=HTTP_TIMEOUT)
             response.raise_for_status()
             data = response.json()
             if data.get("status") == "fail":
@@ -77,6 +109,8 @@ class IPSourceChecksMixin:
                 "hosting": data.get("hosting"),
                 "mobile": data.get("mobile"),
                 "reverse": data.get("reverse"),
+                # False: fetched over plain HTTP, so it can be read or altered in transit.
+                "authenticated_transport": bool(api_key),
             }
             penalty = 4 if data.get("proxy") else 2 if data.get("hosting") else 0
             status = "warning" if penalty else "ok"

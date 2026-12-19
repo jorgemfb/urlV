@@ -724,7 +724,7 @@ class IPAnalyzerTests(unittest.TestCase):
                 '203.0.113.10 - - [02/Aug/2026:08:30:00 +0200] "GET /wp-login.php HTTP/1.1" 404 12 "-" "sqlmap/1.8"\n',
                 encoding="utf-8",
             )
-            analyzer = IPTrustAnalyzer("203.0.113.10", offline=True, logs_dir=logs_dir)
+            analyzer = IPTrustAnalyzer("203.0.113.10", offline=True, logs_dir=logs_dir, archive_logs=True)
             analyzer.analyze()
 
             self.assertEqual(analyzer.results["logs"]["matched_lines"], 1)
@@ -1016,6 +1016,540 @@ class CliTests(unittest.TestCase):
             main_wrapper._reexec_with_project_venv()
 
         execv.assert_called_once()
+
+
+class SecurityRegressionTests(unittest.TestCase):
+    def test_api_key_in_exception_text_is_redacted_everywhere(self):
+        secret = "AIzaFAKEKEY1234567890"
+        analyzer = WebsiteTrustAnalyzer("example.com", api_key=secret)
+        leak = (
+            "<HttpError 400 when requesting https://safebrowsing.googleapis.com/v4/"
+            f"threatMatches:find?key={secret}&alt=json returned \"API key not valid\">"
+        )
+        with patch("urlv.web.feeds.googleapiclient.discovery.build", side_effect=RuntimeError(leak)):
+            analyzer._check_phishing_api()
+        analyzer._calculate_trust_score()
+
+        dumped = json.dumps(analyzer.results, default=str)
+        self.assertNotIn(secret, dumped)
+        self.assertIn("[REDACTED]", analyzer.results["safe_browsing"]["error"])
+
+    def test_env_secret_value_is_redacted_from_errors(self):
+        from urlv.checks import redact_secrets
+
+        with patch.dict("os.environ", {"SHODAN_API_KEY": "shodan-secret-value"}):
+            text = redact_secrets("GET /shodan/host/1.2.3.4?key=shodan-secret-value failed")
+        self.assertNotIn("shodan-secret-value", text)
+
+    def test_analyzed_url_query_is_not_rewritten_outside_error_fields(self):
+        from urlv.checks import redact_value
+
+        value = redact_value({"final_url": "https://example.com/?key=abc", "error": "x?key=abc"})
+        self.assertEqual(value["final_url"], "https://example.com/?key=abc")
+        self.assertEqual(value["error"], "x?key=[REDACTED]")
+
+    def test_ip_match_requires_whole_address(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs_dir = Path(tmp)
+            (logs_dir / "access.log").write_text(
+                '11.2.3.45 - - [09/Aug/2026:10:00:00 +0000] "GET /wp-login.php HTTP/1.1" 404 1 "-" "sqlmap"\n'
+                '1.2.3.40 - - [09/Aug/2026:10:00:01 +0000] "GET /.env HTTP/1.1" 404 1 "-" "x"\n'
+                '1.2.3.4.5 odd token\n'
+                'client=1.2.3.4, port=1.2.3.4:443. Seen 1.2.3.4.\n',
+                encoding="utf-8",
+            )
+            analyzer = IPTrustAnalyzer("1.2.3.4", offline=True, logs_dir=logs_dir)
+            with patch("urlv.ip.sources.socket.gethostbyaddr", side_effect=OSError("no ptr")):
+                analyzer.analyze()
+
+            self.assertEqual(analyzer.results["logs"]["matched_lines"], 1)
+            self.assertNotEqual(analyzer.results["activity"]["activity_type"], "scanner_or_attacker")
+
+    def test_ipv6_match_requires_whole_address(self):
+        analyzer = IPTrustAnalyzer("2001:db8::1", offline=True)
+        self.assertTrue(analyzer._mentions_ip("from [2001:DB8::1]:443 ok"))
+        self.assertFalse(analyzer._mentions_ip("from 2001:db8::1f ok"))
+        self.assertFalse(analyzer._mentions_ip("from a2001:db8::1 ok"))
+
+    def test_logs_are_left_in_place_by_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs_dir = Path(tmp)
+            log_file = logs_dir / "access.log"
+            log_file.write_text("203.0.113.10 hello\n", encoding="utf-8")
+            analyzer = IPTrustAnalyzer("203.0.113.10", offline=True, logs_dir=logs_dir)
+            with patch("urlv.ip.sources.socket.gethostbyaddr", side_effect=OSError("no ptr")):
+                analyzer.analyze()
+
+            self.assertTrue(log_file.exists())
+            self.assertNotIn("archive", analyzer.results["logs"])
+            self.assertFalse((logs_dir / "archive").exists())
+
+    def test_truncated_log_is_not_archived(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs_dir = Path(tmp)
+            log_file = logs_dir / "access.log"
+            log_file.write_text("x\n" * 5, encoding="utf-8")
+            analyzer = IPTrustAnalyzer("203.0.113.10", offline=True, logs_dir=logs_dir, archive_logs=True)
+            with (
+                patch("urlv.ip.logs.MAX_LOG_LINES_PER_FILE", 2),
+                patch("urlv.ip.sources.socket.gethostbyaddr", side_effect=OSError("no ptr")),
+            ):
+                analyzer.analyze()
+
+            self.assertTrue(log_file.exists())
+            self.assertEqual(analyzer.results["logs"]["archive"]["files_archived"], 0)
+
+    def test_url_summary_survives_markup_in_untrusted_text(self):
+        from urlv import render
+
+        results = {
+            "trust_score": {
+                "percentage": 80,
+                "rating": "X",
+                "blacklist_hits": [{"source": "s", "category": "c", "detail": "[/bold]", "severity": "warning"}],
+                "score_breakdown": [{"name": "ssl", "status": "error", "score": 0, "max": 25, "reason": "[/x] boom"}],
+            },
+            "ssl": {"has_ssl": False, "error": "bad [/red] cert"},
+            "domain": {"domain_age_days": 400, "registrar": "Evil [/b] Registrar", "country": "US"},
+            "redirections": {"redirect_chain": [], "total_redirects": 1, "final_url": "https://evil.com/[/red]"},
+        }
+        with render.console.capture() as capture:
+            render.print_rich_summary("evil.com[/x]", "https://evil.com/[/x]", results, show_breakdown=True)
+
+        self.assertIn("https://evil.com/[/red]", capture.get().replace("\n", ""))
+
+    def test_ip_summary_survives_markup_in_log_lines(self):
+        from urlv import render
+
+        with tempfile.TemporaryDirectory() as tmp:
+            logs_dir = Path(tmp)
+            (logs_dir / "access.log").write_text(
+                '203.0.113.10 - - [09/Aug/2026:10:00:01 +0000] "GET /[/x] HTTP/1.1" 200 1 "-" "[/red]agent"\n',
+                encoding="utf-8",
+            )
+            analyzer = IPTrustAnalyzer("203.0.113.10", offline=True, logs_dir=logs_dir)
+            with patch("urlv.ip.sources.socket.gethostbyaddr", side_effect=OSError("no ptr")):
+                results = analyzer.analyze()
+            with render.console.capture() as capture:
+                render.print_ip_summary(results, show_breakdown=True)
+
+        self.assertIn("/[/x]", capture.get())
+
+    def test_scan_cli_saves_before_rendering_and_archive_is_opt_in(self):
+        calls = []
+        captured = {}
+
+        class FakeIPAnalyzer:
+            def __init__(self, ip, **kwargs):
+                captured.update(kwargs)
+
+            def analyze(self):
+                return {"ip": "8.8.8.8"}
+
+        with (
+            patch("urlv.cli.IPTrustAnalyzer", FakeIPAnalyzer),
+            patch("urlv.cli.print_ip_summary", side_effect=lambda *a, **k: calls.append("render")),
+            patch("urlv.cli.save_ip_scan_conclusions", side_effect=lambda *a, **k: calls.append("save")),
+        ):
+            cli.main(["--scan", "8.8.8.8", "--offline"])
+            self.assertFalse(captured["archive_logs"])
+            cli.main(["--scan", "8.8.8.8", "--offline", "--archive"])
+            self.assertTrue(captured["archive_logs"])
+
+        self.assertEqual(calls[:2], ["save", "render"])
+
+
+class MediumFindingsRegressionTests(unittest.TestCase):
+    def test_port_credentials_and_scheme_case_are_normalized(self):
+        with_port = WebsiteTrustAnalyzer("example.com:8443")
+        self.assertEqual(with_port.domain, "example.com")
+        self.assertEqual(with_port.tls_port, 8443)
+
+        with_creds = WebsiteTrustAnalyzer("https://user:secret@www.Example.com/x?a=1")
+        self.assertEqual(with_creds.domain, "example.com")
+        self.assertEqual(with_creds.hostname, "www.example.com")
+        self.assertEqual(with_creds.url, "https://www.example.com/x?a=1")
+
+        upper = WebsiteTrustAnalyzer("HTTP://Example.com")
+        self.assertEqual(upper.url, "http://example.com")
+        self.assertEqual(upper.tls_port, 443)
+
+        with self.assertRaises(ValueError):
+            WebsiteTrustAnalyzer("https:///nohost")
+
+    def test_cli_reports_invalid_url_cleanly(self):
+        with patch("urlv.cli.console.print") as printed:
+            cli.main(["https:///nohost", "--offline"])
+        self.assertIn("URL no válida", printed.call_args[0][0])
+
+    def test_body_read_is_capped_by_size(self):
+        from urlv.web.common import _read_limited_body
+
+        class Raw:
+            def read1(self, amt, decode_content=True):
+                return b"x" * amt
+
+        closed = []
+        response = SimpleNamespace(raw=Raw(), close=lambda: closed.append(True))
+        body, truncated = _read_limited_body(response, max_bytes=100_000)
+
+        self.assertEqual(len(body), 100_000)
+        self.assertTrue(truncated)
+        self.assertTrue(closed)
+
+    def test_body_read_stops_at_deadline(self):
+        from urlv.web.common import _read_limited_body
+
+        class DripRaw:
+            calls = 0
+
+            def read1(self, amt, decode_content=True):
+                DripRaw.calls += 1
+                return b"x"
+
+        response = SimpleNamespace(raw=DripRaw(), close=lambda: None)
+        body, truncated = _read_limited_body(response, deadline_seconds=-1)
+
+        self.assertTrue(truncated)
+        self.assertEqual(DripRaw.calls, 1)
+
+    def test_thread_capture_does_not_swallow_other_threads(self):
+        import io
+        import threading
+        from urlv.web.common import _capture_thread_output
+
+        real_stdout = io.StringIO()
+        with patch("sys.stdout", real_stdout):
+            with _capture_thread_output() as (captured, _err):
+                print("mine")
+                other = threading.Thread(target=lambda: print("theirs"))
+                other.start()
+                other.join()
+
+        self.assertEqual(captured.getvalue(), "mine\n")
+        self.assertEqual(real_stdout.getvalue(), "theirs\n")
+
+    def test_reputation_checks_include_final_redirect_url(self):
+        analyzer = WebsiteTrustAnalyzer("short.example/abc")
+        analyzer._http_response = SimpleNamespace(url="https://login.phish-site.com/steal")
+        posted = []
+
+        def fake_post(url, headers=None, data=None, timeout=None):
+            posted.append(data["url"])
+            listed = data["url"] == "https://login.phish-site.com/steal"
+            return SimpleNamespace(json=lambda: {"query_status": "ok" if listed else "no_results", "threat": "x"})
+
+        with (
+            patch.dict("urlv.analyzer.os.environ", {"URLHAUS_AUTH_KEY": "secret"}, clear=True),
+            patch("urlv.analyzer.requests.post", fake_post),
+        ):
+            result = analyzer._check_urlhaus()
+
+        self.assertEqual(posted, ["https://short.example/abc", "https://login.phish-site.com/steal"])
+        self.assertTrue(result["listed"])
+        self.assertIn("https://login.phish-site.com/steal", analyzer._url_variants())
+        self.assertIn("phish-site.com", analyzer._reputation_hosts())
+
+    def test_analyze_runs_virustotal_inside_the_pool_once(self):
+        analyzer = WebsiteTrustAnalyzer("example.com", offline=True)
+        calls = []
+        for name in (
+            "_check_ssl_certificate", "_check_domain_info", "_check_phishing_api", "_check_redirections",
+            "_check_http_headers", "_check_content_analysis", "_check_reputation_indicators",
+            "_check_technical_indicators", "_check_blacklists", "_check_shodan", "_check_censys",
+            "_check_netlas", "_check_project_sonar",
+        ):
+            setattr(analyzer, name, lambda: None)
+        analyzer._check_virustotal = lambda: calls.append("vt")
+
+        analyzer.analyze()
+
+        self.assertEqual(calls, ["vt"])
+
+    def _offline_ip(self, tmp, **kwargs):
+        analyzer = IPTrustAnalyzer("8.8.8.8", logs_dir=Path(tmp), **kwargs)
+        return analyzer
+
+    def test_active_probes_are_opt_in(self):
+        ran = []
+
+        def fake_run(command, *, timeout=15):
+            ran.append(Path(command[0]).name)
+            return {"command": command, "returncode": 0, "stdout": "", "stderr": "", "skipped": False}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for active, expected in ((False, {"whois", "dig"}), (True, {"whois", "dig", "ping", "tracepath", "nmap"})):
+                ran.clear()
+                analyzer = IPTrustAnalyzer("8.8.8.8", logs_dir=Path(tmp), active_audit=active)
+                with (
+                    patch("urlv.ip.local_audit.shutil.which", side_effect=lambda name: f"/usr/bin/{name}"),
+                    patch("urlv.ip.local_audit._run_command", fake_run),
+                ):
+                    analyzer._run_local_audit()
+                self.assertEqual(set(ran), expected)
+                self.assertEqual(analyzer.results["local_audit"]["active"], active)
+
+    def test_ip_without_reputation_source_is_never_rated_trustworthy(self):
+        geo = SimpleNamespace(json=lambda: {"status": "success", "country": "X"}, raise_for_status=lambda: None)
+        seen = {}
+
+        def fake_get(url, params=None, timeout=None, **kwargs):
+            seen["url"] = url
+            return geo
+
+        with tempfile.TemporaryDirectory() as tmp:
+            analyzer = IPTrustAnalyzer("8.8.8.8", logs_dir=Path(tmp) / "none")
+            with (
+                patch("urlv.ip.sources.socket.gethostbyaddr", side_effect=OSError("no ptr")),
+                patch("urlv.ip.sources.requests.get", fake_get),
+                patch("urlv.ip.local_audit.shutil.which", return_value=None),
+                patch.dict("urlv.ip.sources.os.environ", {}, clear=True),
+            ):
+                results = analyzer.analyze()
+
+        score = results["trust_score"]
+        self.assertEqual(score["rating"], "NO CONCLUYENTE")
+        breakdown = {item["name"]: item for item in score["score_breakdown"]}
+        self.assertEqual(breakdown["reputation"]["max"], 0)
+        self.assertEqual([item["name"] for item in score["score_breakdown"]][:3], ["address", "identity", "geolocation"])
+        self.assertTrue(seen["url"].startswith("http://ip-api.com/"))
+        self.assertFalse(results["geolocation"]["authenticated_transport"])
+
+    def test_geolocation_uses_https_when_key_is_set(self):
+        seen = {}
+
+        def fake_get(url, params=None, timeout=None, **kwargs):
+            seen["url"], seen["params"] = url, params
+            return SimpleNamespace(json=lambda: {"status": "success"}, raise_for_status=lambda: None)
+
+        analyzer = IPTrustAnalyzer("8.8.8.8")
+        with (
+            patch("urlv.ip.sources.requests.get", fake_get),
+            patch.dict("urlv.ip.sources.os.environ", {"IP_API_KEY": "geo-key-123"}, clear=True),
+        ):
+            analyzer._check_geolocation()
+
+        self.assertTrue(seen["url"].startswith("https://pro.ip-api.com/"))
+        self.assertEqual(seen["params"]["key"], "geo-key-123")
+        self.assertTrue(analyzer.results["geolocation"]["authenticated_transport"])
+
+    def test_dossier_without_the_ip_is_not_rescanned_line_by_line(self):
+        dossier = {"incidents": [{"incident_id": "i1", "attacker": {"ip": "198.51.100.7"}, "events": []}],
+                   "note": "mentions 203.0.113.10 outside any incident"}
+        with tempfile.TemporaryDirectory() as tmp:
+            logs_dir = Path(tmp)
+            (logs_dir / "skynet-suspicious-logs.json").write_text(json.dumps(dossier, indent=2), encoding="utf-8")
+            analyzer = IPTrustAnalyzer("203.0.113.10", offline=True, logs_dir=logs_dir)
+            analyzer._analyze_logs()
+
+        self.assertEqual(analyzer.results["logs"]["files_scanned"], 1)
+        self.assertEqual(analyzer.results["logs"]["total_lines_scanned"], 0)
+        self.assertEqual(analyzer.results["logs"]["matched_lines"], 0)
+
+    def test_data_dir_honours_urlv_home(self):
+        from urlv.paths import data_dir
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "state"
+            with patch.dict("os.environ", {"URLV_HOME": str(target)}):
+                self.assertEqual(data_dir(), target)
+                self.assertTrue(target.is_dir())
+
+
+class LowFindingsRegressionTests(unittest.TestCase):
+    def test_whois_list_fields_do_not_break_the_report(self):
+        from urlv import render
+
+        analyzer = WebsiteTrustAnalyzer("example.com")
+        whois_result = SimpleNamespace(
+            creation_date=[__import__("datetime").date(2001, 1, 1)],
+            expiration_date=None,
+            registrar=["Registrar A", "Registrar B"],
+            country=["us", "GB"],
+        )
+        with patch("urlv.web.site.whois.whois", lambda _d: whois_result):
+            analyzer._check_domain_info()
+
+        self.assertEqual(analyzer.results["domain"]["country"], "us")
+        self.assertEqual(analyzer.results["domain"]["registrar"], "Registrar A")
+        self.assertGreater(analyzer.results["domain"]["domain_age_days"], 365)
+        with render.console.capture():
+            render.print_rich_summary("example.com", "https://example.com", {"domain": {"domain_age_days": 400, "country": ["US"]}})
+
+    def test_malformed_dossier_does_not_abort_scan(self):
+        dossier = {
+            "incidents": [
+                {"incident_id": "bad", "attacker": "203.0.113.10", "events": "nope", "score": None},
+                {
+                    "incident_id": "ok",
+                    "attacker": {"ip": "203.0.113.10"},
+                    "score": "high",
+                    "decision": "block",
+                    "events": [{"network": "x", "suspicious_log_line": {"line_number": "12", "line_redacted": None}}, 7],
+                },
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            logs_dir = Path(tmp)
+            (logs_dir / "skynet-suspicious-logs.json").write_text(json.dumps(dossier), encoding="utf-8")
+            analyzer = IPTrustAnalyzer("203.0.113.10", offline=True, logs_dir=logs_dir)
+            analyzer._analyze_logs()
+
+        self.assertEqual(analyzer.results["logs"]["betty_activity"]["matched_events"], 1)
+
+    def test_cookie_flags_are_parsed_per_cookie(self):
+        from urlv.web.common import _cookie_flags
+
+        self.assertEqual(
+            _cookie_flags(["theme=secure-httponly-samesite; Path=/"]),
+            {"httponly": False, "secure": False, "samesite": False},
+        )
+        self.assertEqual(
+            _cookie_flags(["sid=1; Secure; HttpOnly; SameSite=Lax", "csrf=2; Secure; SameSite=Lax"]),
+            {"httponly": True, "secure": True, "samesite": True},
+        )
+        self.assertFalse(_cookie_flags(["sid=1; Secure; HttpOnly", "track=2; HttpOnly"])["secure"])
+
+    def test_invalid_certificate_is_a_finding_not_a_tool_error(self):
+        import ssl as ssl_module
+
+        analyzer = WebsiteTrustAnalyzer("example.com")
+        error = ssl_module.SSLCertVerificationError(1, "certificate verify failed")
+        error.verify_message = "certificate has expired"
+        with (
+            patch("urlv.web.site.socket.create_connection", side_effect=error),
+            patch("urlv.analyzer.log_error_to_database") as logged,
+        ):
+            analyzer._check_ssl_certificate()
+
+        self.assertTrue(analyzer.results["ssl"]["certificate_invalid"])
+        self.assertIn("certificate has expired", analyzer.results["ssl"]["error"])
+        self.assertEqual(analyzer.score_components[-1].status, "danger")
+        logged.assert_not_called()
+
+    def test_subdomain_uses_parent_zone_for_dns_policies(self):
+        analyzer = WebsiteTrustAnalyzer("blog.example.co.uk")
+        asked = []
+
+        def fake_resolve(record_type, name=None):
+            asked.append((record_type, name))
+            if (record_type, name) == ("DNSKEY", "example.co.uk"):
+                return ["257 3 13 key"]
+            if (record_type, name) == ("TXT", "example.co.uk"):
+                return ['"v=spf1 -all"']
+            if (record_type, name) == ("TXT", "_dmarc.example.co.uk"):
+                return ['"v=DMARC1; p=reject"']
+            raise RuntimeError("missing")
+
+        analyzer._resolve = fake_resolve
+        analyzer._check_technical_indicators()
+        analyzer._check_reputation_indicators()
+
+        tech = analyzer.results["technical"]
+        self.assertTrue(tech["dnssec"])
+        self.assertTrue(tech["spf"])
+        self.assertTrue(tech["dmarc"])
+        self.assertEqual(analyzer.results["reputation"]["subdomain_count"], 1)
+
+    def test_spamhaus_error_code_is_not_reported_as_clean(self):
+        analyzer = WebsiteTrustAnalyzer("example.com")
+        analyzer._resolve = lambda record_type, name=None: ["127.255.255.254"]
+        with patch.dict("urlv.analyzer.os.environ", {"SPAMHAUS_DBL_ENABLED": "1"}, clear=True):
+            result = analyzer._check_spamhaus_dbl()
+
+        self.assertTrue(result["skipped"])
+        self.assertTrue(result["report_skipped"])
+        self.assertEqual(analyzer.blacklist_hits, [])
+
+    def _classify_bot(self, hostname, forward_confirmed):
+        analyzer = IPTrustAnalyzer("66.249.66.1", offline=True)
+        analyzer.results["reverse_dns"] = {"hostname": hostname, "aliases": [], "forward_confirmed": forward_confirmed}
+        analyzer._classify_activity()
+        return analyzer.results["activity"]
+
+    def test_search_bot_requires_operator_domain_and_forward_dns(self):
+        verified = self._classify_bot("crawl-66-249-66-1.googlebot.com", True)
+        self.assertEqual(verified["confidence"], "high")
+        self.assertIn("verificado", verified["signals"][0])
+
+        for hostname, confirmed in (("googlebot.evil.example", True), ("crawl-1.googlebot.com", False)):
+            forged = self._classify_bot(hostname, confirmed)
+            self.assertEqual(forged["activity_type"], "indexing_bot")
+            self.assertEqual(forged["confidence"], "low")
+            self.assertIn("sin verificar", forged["signals"][0])
+
+    def test_forward_confirmation_compares_addresses(self):
+        analyzer = IPTrustAnalyzer("8.8.8.8", offline=True)
+        with patch("urlv.ip.sources.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("8.8.8.8", 0))]):
+            self.assertTrue(analyzer._forward_confirms("dns.google"))
+        with patch("urlv.ip.sources.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("1.1.1.1", 0))]):
+            self.assertFalse(analyzer._forward_confirms("dns.google"))
+        with patch("urlv.ip.sources.socket.getaddrinfo", side_effect=OSError("nxdomain")):
+            self.assertFalse(analyzer._forward_confirms("dns.google"))
+
+    def test_attack_traffic_in_own_logs_is_never_inconclusive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs_dir = Path(tmp)
+            (logs_dir / "access.log").write_text(
+                '203.0.113.10 - - [02/Aug/2026:08:30:00 +0200] "GET /wp-login.php HTTP/1.1" 404 12 "-" "sqlmap/1.8"\n',
+                encoding="utf-8",
+            )
+            analyzer = IPTrustAnalyzer("203.0.113.10", offline=True, logs_dir=logs_dir)
+            with patch("urlv.ip.sources.socket.gethostbyaddr", side_effect=OSError("no ptr")):
+                results = analyzer.analyze()
+
+        self.assertEqual(results["trust_score"]["rating"], "NO CONFIABLE")
+
+    def test_cli_exit_codes(self):
+        def fake_analyzer(rating, blacklisted):
+            class Fake:
+                def __init__(self, *args, **kwargs):
+                    pass
+
+                def analyze(self):
+                    return {"trust_score": {"rating": rating, "blacklisted": blacklisted}}
+
+                def print_rich_summary(self):
+                    return None
+
+                def save_to_database(self, db_path):
+                    return None
+
+            return Fake
+
+        with patch("urlv.cli.WebsiteTrustAnalyzer", fake_analyzer("MUY CONFIABLE", False)):
+            self.assertEqual(cli.main(["example.com", "--offline"]), 0)
+        with patch("urlv.cli.WebsiteTrustAnalyzer", fake_analyzer("PELIGROSA", True)):
+            self.assertEqual(cli.main(["example.com", "--offline"]), 3)
+        with patch("urlv.cli.console.print"):
+            self.assertEqual(cli.main(["--scan", "not-an-ip"]), 2)
+            with patch("builtins.input", side_effect=EOFError):
+                self.assertEqual(cli.main([]), 2)
+
+    def test_version_has_a_single_source(self):
+        import urlv
+
+        pyproject = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('version = {attr = "urlv.__version__"}', pyproject)
+        self.assertNotIn('\nversion = "', pyproject)
+        self.assertIn(urlv.__version__, cli.build_parser().description)
+
+    def test_database_handles_are_closed_and_indexed(self):
+        from urlv.storage import query_database, save_results
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "t.db")
+            save_results(db_path, "https://example.com", "example.com", {"trust_score": {"score": 1, "max": 2}})
+            rows = query_database(db_path, "example", 5)
+            with sqlite3.connect(db_path) as conn:
+                indexes = {row[1] for row in conn.execute("PRAGMA index_list(trust_analysis)")}
+                raw = conn.execute("SELECT raw_data FROM trust_analysis").fetchone()[0]
+            conn.close()
+
+        self.assertEqual(len(rows), 1)
+        self.assertIn("idx_trust_analysis_domain", indexes)
+        self.assertNotIn("\n", raw)
+        self.assertEqual(json.loads(raw)["trust_score"]["score"], 1)
 
 
 if __name__ == "__main__":

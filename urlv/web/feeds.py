@@ -3,6 +3,7 @@
 
 import base64
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 import dns.resolver
 import googleapiclient.discovery
@@ -17,7 +18,6 @@ from urlv.web.common import (
     STEVENBLACK_HOSTS_URL,
     URLSCAN_SEARCH_URL,
     _escape_urlscan_query_value,
-    _hostname_candidates,
     _parse_hosts_domains,
     _summarize_urlscan_result,
 )
@@ -31,14 +31,20 @@ class FeedChecksMixin:
         if not key:
             return self._skip_remote_check("urlhaus", "No API key")
         try:
-            r = requests.post(
-                "https://urlhaus-api.abuse.ch/v1/url/",
-                headers={"Auth-Key": key},
-                data={"url": self.url},
-                timeout=HTTP_TIMEOUT,
-            )
-            data = r.json()
-            listed = data.get("query_status") == "ok"
+            data = {}
+            listed = False
+            for candidate_url in self._reputation_urls():
+                r = requests.post(
+                    "https://urlhaus-api.abuse.ch/v1/url/",
+                    headers={"Auth-Key": key},
+                    data={"url": candidate_url},
+                    timeout=HTTP_TIMEOUT,
+                )
+                candidate_data = r.json()
+                if candidate_data.get("query_status") == "ok":
+                    data, listed = candidate_data, True
+                    break
+                data = data or candidate_data
             result = {
                 "listed": listed,
                 "query_status": data.get("query_status"),
@@ -84,18 +90,22 @@ class FeedChecksMixin:
         if os.getenv("PHISHTANK_ENABLED") not in ENABLED_VALUES:
             return self._skip_remote_check("phishtank", "No habilitado")
         try:
-            r = requests.post(
-                "https://checkurl.phishtank.com/checkurl/",
-                data={"url": self.url, "format": "json"},
-                headers={"User-Agent": f"urlV/{__version__}"},
-                timeout=HTTP_TIMEOUT,
-            )
-            data = r.json()
-            results = data.get("results", {})
-            in_database = bool(results.get("in_database"))
-            verified = results.get("verified") in (True, "true", "True", "yes", "1")
-            valid = results.get("valid") in (True, "true", "True", "yes", "1")
-            listed = in_database and verified and valid
+            truthy = (True, "true", "True", "yes", "1")
+            for candidate_url in self._reputation_urls():
+                r = requests.post(
+                    "https://checkurl.phishtank.com/checkurl/",
+                    data={"url": candidate_url, "format": "json"},
+                    headers={"User-Agent": "urlV/phishtank-check"},
+                    timeout=HTTP_TIMEOUT,
+                )
+                data = r.json()
+                results = data.get("results", {})
+                in_database = bool(results.get("in_database"))
+                verified = results.get("verified") in truthy
+                valid = results.get("valid") in truthy
+                listed = in_database and verified and valid
+                if listed:
+                    break
             if listed:
                 detail = results.get("phish_detail_page") or "Phishing verificado"
                 self._add_blacklist_hit("PhishTank", "phishing", detail)
@@ -121,7 +131,7 @@ class FeedChecksMixin:
                 hosts = r.text
                 self._write_text_cache("stevenblack_hosts", hosts)
             listed_domains = _parse_hosts_domains(hosts)
-            matches = [host for host in _hostname_candidates(self.domain) if host in listed_domains]
+            matches = [host for host in self._reputation_hosts() if host in listed_domains]
             listed = bool(matches)
             if listed:
                 self._add_blacklist_hit(
@@ -145,10 +155,17 @@ class FeedChecksMixin:
             return self._skip_remote_check("spamhaus_dbl", "Modo offline")
         if os.getenv("SPAMHAUS_DBL_ENABLED") not in ENABLED_VALUES:
             return self._skip_remote_check("spamhaus_dbl", "No habilitado")
-        queries = [f"{host}.{SPAMHAUS_DBL_ZONE}" for host in _hostname_candidates(self.domain)]
+        queries = [f"{host}.{SPAMHAUS_DBL_ZONE}" for host in self._reputation_hosts()]
         for query in queries:
             try:
                 records = self._resolve("A", query)
+                refused = [record for record in records if record.startswith("127.255.255.")]
+                if refused:
+                    # Spamhaus error codes (public/open resolver, rate limit):
+                    # the query was not answered, so this is not a clean result.
+                    reason = f"Spamhaus rechazó la consulta ({refused[0]}); usa un resolver propio"
+                    self._mark_skipped("spamhaus_dbl", reason, report=True)
+                    return {"error": reason, "skipped": True, "report_skipped": True}
                 listed = any(record.startswith("127.0.") for record in records)
                 if listed:
                     txt_records = []
@@ -235,14 +252,24 @@ class FeedChecksMixin:
 
     def _check_blacklists(self):
         self._log("🚫 Blacklists...")
-        results = {
-            "urlhaus": self._check_urlhaus(),
-            "openphish": self._check_openphish(),
-            "phishtank": self._check_phishtank(),
-            "stevenblack_hosts": self._check_stevenblack_hosts(),
-            "spamhaus_dbl": self._check_spamhaus_dbl(),
-            "urlscan": self._check_urlscan_search(),
+        sources = {
+            "urlhaus": self._check_urlhaus,
+            "openphish": self._check_openphish,
+            "phishtank": self._check_phishtank,
+            "stevenblack_hosts": self._check_stevenblack_hosts,
+            "spamhaus_dbl": self._check_spamhaus_dbl,
+            "urlscan": self._check_urlscan_search,
         }
+        # Independent network lookups: run them side by side, keep source order.
+        with ThreadPoolExecutor(max_workers=len(sources)) as pool:
+            futures = {name: pool.submit(check) for name, check in sources.items()}
+            results = {}
+            for name, future in futures.items():
+                try:
+                    results[name] = future.result()
+                except Exception as e:
+                    self._mark_skipped(name, str(e), report=True)
+                    results[name] = {"error": str(e), "skipped": True, "report_skipped": True}
         self._set_result("blacklists", results)
         detected = any(
             isinstance(result, dict) and result.get("listed")
@@ -273,25 +300,35 @@ class FeedChecksMixin:
             self._mark_skipped("virustotal", "No API key")
             return
         try:
-            url_id = base64.urlsafe_b64encode(self.url.encode()).decode().strip("=")
-            r = requests.get(
-                f"https://www.virustotal.com/api/v3/urls/{url_id}",
-                headers={"x-apikey": key},
-                timeout=HTTP_TIMEOUT,
-            )
-            if r.status_code == 404:
+            stats = None
+            malicious = suspicious = 0
+            for candidate_url in self._reputation_urls():
+                url_id = base64.urlsafe_b64encode(candidate_url.encode()).decode().strip("=")
+                r = requests.get(
+                    f"https://www.virustotal.com/api/v3/urls/{url_id}",
+                    headers={"x-apikey": key},
+                    timeout=HTTP_TIMEOUT,
+                )
+                if r.status_code == 404:
+                    continue
+                r.raise_for_status()
+                candidate_stats = (
+                    r.json().get("data", {})
+                    .get("attributes", {})
+                    .get("last_analysis_stats", {})
+                )
+                candidate = (
+                    int(candidate_stats.get("malicious", 0) or 0),
+                    int(candidate_stats.get("suspicious", 0) or 0),
+                )
+                # Keep the worst verdict among the original and the final URL.
+                if stats is None or candidate > (malicious, suspicious):
+                    stats = candidate_stats
+                    malicious, suspicious = candidate
+            if stats is None:
                 self._set_result("virustotal", {"listed": False, "status": "not_found"})
                 self._add_score(0, 0, category="optional", name="virustotal", status="not_found", reason="URL no encontrada")
                 return
-            r.raise_for_status()
-            data = r.json()
-            stats = (
-                data.get("data", {})
-                .get("attributes", {})
-                .get("last_analysis_stats", {})
-            )
-            malicious = int(stats.get("malicious", 0) or 0)
-            suspicious = int(stats.get("suspicious", 0) or 0)
             listed = malicious > 0 or suspicious >= 3
             result = {
                 "listed": listed,
@@ -344,7 +381,7 @@ class FeedChecksMixin:
                     ],
                     "platformTypes": ["ANY_PLATFORM"],
                     "threatEntryTypes": ["URL"],
-                    "threatEntries": [{"url": self.url}],
+                    "threatEntries": [{"url": u} for u in self._reputation_urls()],
                 },
             }
             resp = cli.threatMatches().find(body=body).execute()

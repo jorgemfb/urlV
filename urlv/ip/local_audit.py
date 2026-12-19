@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 from urlv.ip.common import (
+    LOCAL_AUDIT_TIMEOUT,
     _run_command,
     _summarize_local_audit,
 )
@@ -24,6 +26,7 @@ class LocalAuditMixin:
         }
         audit: dict[str, Any] = {
             "tools_available": {name: bool(path) for name, path in tools.items()},
+            "active": self.active_audit,
             "commands": {},
             "summary": {},
         }
@@ -34,32 +37,44 @@ class LocalAuditMixin:
             self._add_component("local_audit", 0, 0, "skipped", "Auditoria local omitida por modo offline")
             return
 
+        # Passive lookups query third-party registries/DNS, never the target.
+        planned: dict[str, tuple[list[str], int]] = {}
         if tools["whois"]:
-            audit["commands"]["whois"] = _run_command([tools["whois"], self.ip])
+            planned["whois"] = ([tools["whois"], self.ip], LOCAL_AUDIT_TIMEOUT)
         if tools["dig"]:
-            audit["commands"]["dig_reverse"] = _run_command([tools["dig"], "+short", "-x", self.ip])
-        if tools["ping"]:
-            audit["commands"]["ping"] = _run_command([tools["ping"], "-c", "2", "-W", "1", self.ip], timeout=6)
-        route_tool = tools["tracepath"] or tools["traceroute"]
-        if route_tool:
-            command = [route_tool, "-m", "8", self.ip] if Path(route_tool).name == "tracepath" else [route_tool, "-m", "8", "-w", "1", self.ip]
-            audit["commands"]["route"] = _run_command(command, timeout=12)
-        if tools["nmap"]:
-            audit["commands"]["nmap_top_ports"] = _run_command(
-                [
-                    tools["nmap"],
-                    "-Pn",
-                    "-T2",
-                    "--top-ports",
-                    "20",
-                    "--max-retries",
-                    "1",
-                    "--host-timeout",
-                    "15s",
-                    self.ip,
-                ],
-                timeout=20,
-            )
+            planned["dig_reverse"] = ([tools["dig"], "+short", "-x", self.ip], LOCAL_AUDIT_TIMEOUT)
+        # Active probes send packets to the target (and reveal our address to
+        # it), so they only run when explicitly requested with --active.
+        if self.active_audit:
+            if tools["ping"]:
+                planned["ping"] = ([tools["ping"], "-c", "2", "-W", "1", self.ip], 6)
+            route_tool = tools["tracepath"] or tools["traceroute"]
+            if route_tool:
+                command = [route_tool, "-m", "8", self.ip] if Path(route_tool).name == "tracepath" else [route_tool, "-m", "8", "-w", "1", self.ip]
+                planned["route"] = (command, 12)
+            if tools["nmap"]:
+                planned["nmap_top_ports"] = (
+                    [
+                        tools["nmap"],
+                        "-Pn",
+                        "-T2",
+                        "--top-ports",
+                        "20",
+                        "--max-retries",
+                        "1",
+                        "--host-timeout",
+                        "15s",
+                        self.ip,
+                    ],
+                    20,
+                )
+        if planned:
+            with ThreadPoolExecutor(max_workers=len(planned)) as pool:
+                futures = {
+                    name: pool.submit(_run_command, command, timeout=timeout)
+                    for name, (command, timeout) in planned.items()
+                }
+                audit["commands"] = {name: future.result() for name, future in futures.items()}
 
         audit["summary"] = _summarize_local_audit(audit["commands"])
         self.results["local_audit"] = audit

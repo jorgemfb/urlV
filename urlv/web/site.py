@@ -1,20 +1,25 @@
 """Checks locales del sitio: SSL, WHOIS, redirecciones, cabeceras, contenido y DNS."""
 
 
-import contextlib
-import io
 import re
 import socket
 import ssl
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from urllib.parse import urlparse
 
+import tldextract
 import whois
 from bs4 import BeautifulSoup
 from dateutil import parser as dateparser
 
 from urlv.web.common import (
+    _capture_thread_output,
+    _cookie_flags,
+    _first_text,
     _registrable_domain,
+    _set_cookie_headers,
 )
 
 
@@ -23,11 +28,11 @@ class SiteChecksMixin:
         self._log("🔒 Verificando SSL...")
         try:
             ctx = ssl.create_default_context()
-            with socket.create_connection((self.domain, 443), timeout=10) as sock:
-                with ctx.wrap_socket(sock, server_hostname=self.domain) as ssock:
+            with socket.create_connection((self.hostname, self.tls_port), timeout=10) as sock:
+                with ctx.wrap_socket(sock, server_hostname=self.hostname) as ssock:
                     cert = ssock.getpeercert()
-            not_after = datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z")
-            days = (not_after - datetime.now()).days
+            # notAfter is GMT; compare in UTC rather than local time.
+            days = int((ssl.cert_time_to_seconds(cert["notAfter"]) - time.time()) // 86400)
             info = {
                 "has_ssl": True,
                 "issuer": dict(x[0] for x in cert.get("issuer", [])),
@@ -45,6 +50,12 @@ class SiteChecksMixin:
             reason = "Certificado TLS válido" if status == "ok" else "Certificado expirado o próximo a expirar"
             self._add_score(max(sc, 0), 25, name="ssl", status=status, reason=reason)
             self._log(f"✅ SSL válido (expira en {days} días)")
+        except ssl.SSLCertVerificationError as e:
+            # The server does speak TLS, but with an expired, self-signed or
+            # mismatched certificate: a finding about the site, not a tool error.
+            reason = f"Certificado no válido: {e.verify_message or e}"
+            self._set_result("ssl", {"has_ssl": False, "certificate_invalid": True, "is_valid": False, "error": reason})
+            self._add_score(0, 25, name="ssl", status="danger", reason=reason)
         except Exception as e:
             self.log_error("_check_ssl_certificate", e)
             self._set_result("ssl", {"has_ssl": False, "error": str(e)})
@@ -53,9 +64,7 @@ class SiteChecksMixin:
     def _check_domain_info(self):
         self._log("🌐 WHOIS...")
         try:
-            whois_stdout = io.StringIO()
-            whois_stderr = io.StringIO()
-            with contextlib.redirect_stdout(whois_stdout), contextlib.redirect_stderr(whois_stderr):
+            with _capture_thread_output() as (whois_stdout, whois_stderr):
                 d = whois.whois(self.domain)
             whois_warning = (whois_stderr.getvalue() or whois_stdout.getvalue()).strip()
             creation = None
@@ -78,6 +87,11 @@ class SiteChecksMixin:
                     exp = dateparser.parse(d.expiration_date)
                 except Exception:
                     pass
+            # WHOIS may return plain dates; normalize so the subtraction works.
+            if isinstance(creation, date) and not isinstance(creation, datetime):
+                creation = datetime(creation.year, creation.month, creation.day)
+            if not isinstance(creation, datetime):
+                creation = None
             if creation and isinstance(creation, datetime) and creation.tzinfo:
                 now = datetime.now(creation.tzinfo)
             else:
@@ -85,11 +99,11 @@ class SiteChecksMixin:
             age = (now - creation).days if creation else None
             info = {
                 "domain": self.domain,
-                "registrar": getattr(d, "registrar", None),
+                "registrar": _first_text(getattr(d, "registrar", None)),
                 "creation_date": str(creation),
                 "expiration_date": str(exp),
                 "domain_age_days": age,
-                "country": getattr(d, "country", None),
+                "country": _first_text(getattr(d, "country", None)),
             }
             if whois_warning:
                 info["warning"] = whois_warning
@@ -187,12 +201,8 @@ class SiteChecksMixin:
                 ]
             }
             sec["frame-protection"] = frame_protection
-            cookies = headers.get("set-cookie", "").lower()
-            flags = {
-                "httponly": "httponly" in cookies,
-                "secure": "secure" in cookies,
-                "samesite": "samesite" in cookies,
-            }
+            cookies = _set_cookie_headers(r)
+            flags = _cookie_flags(cookies)
             self._log(f"   Headers: {sec}")
             self._log(f"   Cookie flags: {flags}")
             header_weights = {
@@ -221,6 +231,7 @@ class SiteChecksMixin:
                 "security_headers": sec,
                 "cookie_flags": flags,
                 "cookies_present": bool(cookies),
+                "cookies_count": len(cookies),
                 "cookie_score": cookie_score,
                 "cookie_max": cookie_max,
             })
@@ -279,11 +290,13 @@ class SiteChecksMixin:
 
     def _check_reputation_indicators(self):
         self._log("🎯 Reputación...")
+        # Count labels below the registrable domain, so "a.example.co.uk" is 1.
+        subdomain = tldextract.extract(self.domain).subdomain
         rep = {
             "length": len(self.domain),
             "has_numbers": bool(re.search(r"\d", self.domain)),
             "has_hyphen": "-" in self.domain,
-            "subdomain_count": len(self.domain.split(".")) - 2,
+            "subdomain_count": len(subdomain.split(".")) if subdomain else 0,
             "suspicious_tld": any(
                 self.domain.endswith(t) for t in [".tk", ".ml", ".ga", ".cf"]
             ),
@@ -313,33 +326,52 @@ class SiteChecksMixin:
         self._log("⚙️ Técnicos...")
         tech = {}
         try:
+            dkim_selectors = ["default", "mail", "google"]
+            # DNSSEC is signed at the zone, and SPF/DMARC fall back to the
+            # organizational domain, so a subdomain also checks its parent.
+            zone = _registrable_domain(self.domain)
+            parent = zone if zone != self.domain else None
+            lookups = [("DNSKEY", parent), ("TXT", None), ("TXT", f"_dmarc.{self.domain}")]
+            if parent:
+                lookups += [("TXT", parent), ("TXT", f"_dmarc.{parent}")]
+            lookups += [("TXT", f"{sel}._domainkey.{self.domain}") for sel in dkim_selectors]
+
+            def prefetch(lookup):
+                try:
+                    self._resolve(*lookup)
+                except Exception:
+                    pass
+
+            # Warm the DNS cache in parallel; the logic below then reads from it.
+            with ThreadPoolExecutor(max_workers=len(lookups)) as pool:
+                list(pool.map(prefetch, lookups))
             try:
-                self._resolve("DNSKEY")
+                self._resolve("DNSKEY", parent)
                 tech["dnssec"] = True
-            except Exception:
+            except:
                 tech["dnssec"] = False
-            try:
-                tech["spf"] = [
-                    str(r)
-                    for r in self._resolve("TXT")
-                    if "v=spf" in str(r)
-                ]
-            except Exception:
-                tech["spf"] = []
+            def txt_records(names, marker):
+                for name in names:
+                    try:
+                        found = [str(r) for r in self._resolve("TXT", name) if marker in str(r).lower()]
+                    except Exception:
+                        found = []
+                    if found:
+                        return found
+                return []
+
+            tech["spf"] = txt_records([None] + ([parent] if parent else []), "v=spf")
             dkim = []
-            for sel in ["default", "mail", "google"]:
+            for sel in dkim_selectors:
                 try:
                     self._resolve("TXT", f"{sel}._domainkey.{self.domain}")
                     dkim.append(sel)
-                except Exception:
+                except:
                     pass
             tech["dkim"] = dkim
-            try:
-                tech["dmarc"] = [
-                    str(r) for r in self._resolve("TXT", f"_dmarc.{self.domain}")
-                ]
-            except Exception:
-                tech["dmarc"] = []
+            tech["dmarc"] = txt_records(
+                [f"_dmarc.{self.domain}"] + ([f"_dmarc.{parent}"] if parent else []), "v=dmarc"
+            )
             self._log(f"   {tech}")
             sc = 0
             if tech["dnssec"]:
