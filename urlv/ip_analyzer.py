@@ -1307,19 +1307,3 @@ def _summarize_local_audit(commands: dict[str, dict[str, Any]]) -> dict[str, Any
         "open_ports": open_ports,
     }
 
-
-def analyze_ip(
-    ip: str,
-    *,
-    verbose: bool = False,
-    offline: bool = False,
-    logs_dir: str | Path | None = None,
-    archive_logs: bool = True,
-) -> dict[str, Any]:
-    return IPTrustAnalyzer(
-        ip,
-        verbose=verbose,
-        offline=offline,
-        logs_dir=logs_dir,
-        archive_logs=archive_logs,
-    ).analyze()

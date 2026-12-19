@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Trust Analyzer core.
 """
@@ -726,7 +725,7 @@ class WebsiteTrustAnalyzer:
             elif isinstance(d.creation_date, str):
                 try:
                     creation = dateparser.parse(d.creation_date)
-                except:
+                except Exception:
                     pass
             exp = None
             if isinstance(d.expiration_date, list):
@@ -736,7 +735,7 @@ class WebsiteTrustAnalyzer:
             elif isinstance(d.expiration_date, str):
                 try:
                     exp = dateparser.parse(d.expiration_date)
-                except:
+                except Exception:
                     pass
             if creation and isinstance(creation, datetime) and creation.tzinfo:
                 now = datetime.now(creation.tzinfo)
@@ -865,9 +864,7 @@ class WebsiteTrustAnalyzer:
                 and final.hostname
                 and _registrable_domain(original.hostname) != _registrable_domain(final.hostname)
             )
-            if degraded_https:
-                sc = 0
-            elif len(r.history) > 5:
+            if degraded_https or len(r.history) > 5:
                 sc = 0
             elif len(r.history) > 2:
                 sc = 5
@@ -1045,7 +1042,7 @@ class WebsiteTrustAnalyzer:
             try:
                 self._resolve("DNSKEY")
                 tech["dnssec"] = True
-            except:
+            except Exception:
                 tech["dnssec"] = False
             try:
                 tech["spf"] = [
@@ -1053,21 +1050,21 @@ class WebsiteTrustAnalyzer:
                     for r in self._resolve("TXT")
                     if "v=spf" in str(r)
                 ]
-            except:
+            except Exception:
                 tech["spf"] = []
             dkim = []
             for sel in ["default", "mail", "google"]:
                 try:
                     self._resolve("TXT", f"{sel}._domainkey.{self.domain}")
                     dkim.append(sel)
-                except:
+                except Exception:
                     pass
             tech["dkim"] = dkim
             try:
                 tech["dmarc"] = [
                     str(r) for r in self._resolve("TXT", f"_dmarc.{self.domain}")
                 ]
-            except:
+            except Exception:
                 tech["dmarc"] = []
             self._log(f"   {tech}")
             sc = 0
@@ -1259,7 +1256,7 @@ class WebsiteTrustAnalyzer:
             ip = None
             try:
                 ip = self._primary_ip()
-            except:
+            except Exception:
                 pass
             entry = self._lookup_project_sonar_entry(ip)
             if not entry:
@@ -1295,12 +1292,6 @@ class WebsiteTrustAnalyzer:
         self._set_result("trust_score", score)
 
     # ---------------- RICH SUMMARY ----------------
-
-    def _score_bar(self, percentage, width=28):
-        return render.score_bar(percentage, width)
-
-    def _short_error(self, error, limit=78):
-        return render.short_error(error, limit)
 
     def print_rich_summary(self):
         render.print_rich_summary(self.domain, self.url, self.results, show_breakdown=self.verbose)

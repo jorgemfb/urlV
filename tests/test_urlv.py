@@ -277,7 +277,7 @@ class AnalyzerTests(unittest.TestCase):
     def test_stevenblack_hosts_detects_cached_domain_as_warning(self):
         analyzer = WebsiteTrustAnalyzer("ads.example.com")
         hosts = "0.0.0.0 ads.example.com\n"
-        analyzer._read_text_cache = lambda name, ttl: hosts
+        analyzer._read_text_cache = lambda name, _ttl: hosts
 
         result = analyzer._check_stevenblack_hosts()
 
@@ -288,7 +288,7 @@ class AnalyzerTests(unittest.TestCase):
 
     def test_stevenblack_hosts_without_match_is_clean(self):
         analyzer = WebsiteTrustAnalyzer("example.com")
-        analyzer._read_text_cache = lambda name, ttl: "0.0.0.0 ads.example.com\n"
+        analyzer._read_text_cache = lambda name, _ttl: "0.0.0.0 ads.example.com\n"
 
         result = analyzer._check_stevenblack_hosts()
 
@@ -862,7 +862,7 @@ class IPAnalyzerTests(unittest.TestCase):
 class CliTests(unittest.TestCase):
     def test_positive_limit_validation(self):
         self.assertEqual(cli.positive_int("3"), 3)
-        with self.assertRaises(Exception):
+        with self.assertRaises(cli.argparse.ArgumentTypeError):
             cli.positive_int("0")
 
     def test_safe_tips_does_not_require_url(self):

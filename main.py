@@ -1,5 +1,4 @@
 #!/home/jorge/Proyectos/urlV/.venv/bin/python
-# -*- coding: utf-8 -*-
 """Compatibility wrapper for the urlV CLI."""
 
 import os
