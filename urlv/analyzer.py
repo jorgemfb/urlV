@@ -33,7 +33,7 @@ from rich.console import Console
 from urlv.checks import normalize_check_result
 from urlv.scoring import ScoreComponent, calculate_trust_score
 from urlv.storage import default_db_path, log_error_to_database, query_database, save_results
-from urlv import render
+from urlv import __version__, render
 
 warnings.filterwarnings("ignore", category=UserWarning)
 console = Console()
@@ -263,7 +263,7 @@ class WebsiteTrustAnalyzer:
                 raise self._http_error
             try:
                 session = requests.Session()
-                session.headers.update({"User-Agent": "TrustAnalyzer/5.0"})
+                session.headers.update({"User-Agent": f"urlV/{__version__}"})
                 self._http_response = session.get(
                     self.url,
                     timeout=HTTP_TIMEOUT,
@@ -406,7 +406,7 @@ class WebsiteTrustAnalyzer:
             r = requests.post(
                 "https://checkurl.phishtank.com/checkurl/",
                 data={"url": self.url, "format": "json"},
-                headers={"User-Agent": "TrustAnalyzer/5.0"},
+                headers={"User-Agent": f"urlV/{__version__}"},
                 timeout=HTTP_TIMEOUT,
             )
             data = r.json()
@@ -795,7 +795,7 @@ class WebsiteTrustAnalyzer:
                 cache_discovery=False,
             )
             body = {
-                "client": {"clientId": "trust-analyzer", "clientVersion": "5.0"},
+                "client": {"clientId": "trust-analyzer", "clientVersion": __version__},
                 "threatInfo": {
                     "threatTypes": [
                         "MALWARE",
