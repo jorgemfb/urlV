@@ -1,4 +1,4 @@
-#!/home/jorge/Proyectos/urlV/.venv/bin/python
+#!/usr/bin/env python3
 """Compatibility wrapper for the urlV CLI."""
 
 import os

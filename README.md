@@ -11,9 +11,13 @@ abuso, exposicion de servicios y una clasificacion conservadora de actividad.
 
 ```bash
 python -m venv .venv
-./.venv/bin/pip install -r requirements.txt
+./.venv/bin/pip install -e .          # añade ".[dev]" para pytest y ruff
 cp .env.example .env
 ```
+
+Esto instala el comando `urlv` dentro del venv. Las dependencias se definen solo
+en `pyproject.toml`. `main.py` sigue funcionando como envoltorio: si existe
+`.venv`, se relanza con su Python.
 
 Rellena `.env` solo con las claves que quieras usar. Los checks sin clave se
 omiten y se muestran como no concluyentes.
@@ -21,16 +25,16 @@ omiten y se muestran como no concluyentes.
 ## Uso
 
 ```bash
-./.venv/bin/python main.py example.com
-./.venv/bin/python main.py example.com --verbose
-./.venv/bin/python main.py example.com --offline
-./.venv/bin/python main.py --scan 8.8.8.8
-./.venv/bin/python main.py --scan 8.8.8.8 --offline
-./.venv/bin/python main.py --scan 8.8.8.8 --scan-dir ./scan
-./.venv/bin/python main.py example.com --output json --output-dir /tmp/urlv-report
-./.venv/bin/python main.py example.com --output html --output-dir /tmp/urlv-report
-./.venv/bin/python main.py --query --limit 5
-./.venv/bin/python main.py --safe-tips
+./.venv/bin/urlv example.com
+./.venv/bin/urlv example.com --verbose
+./.venv/bin/urlv example.com --offline
+./.venv/bin/urlv --scan 8.8.8.8
+./.venv/bin/urlv --scan 8.8.8.8 --offline
+./.venv/bin/urlv --scan 8.8.8.8 --scan-dir ./scan
+./.venv/bin/urlv example.com --output json --output-dir /tmp/urlv-report
+./.venv/bin/urlv example.com --output html --output-dir /tmp/urlv-report
+./.venv/bin/urlv --query --limit 5
+./.venv/bin/urlv --safe-tips
 ```
 
 Los análisis nuevos se guardan en `trust_analysis.db`, que es un artefacto local
