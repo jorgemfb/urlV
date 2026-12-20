@@ -361,13 +361,17 @@ class SiteChecksMixin:
         risks = []
         page = urlparse(page_url)
         page_domain = _registrable_domain(page.hostname or "")
+        # Relative actions resolve against <base href>, as the browser does.
+        base_tag = soup.find("base", href=True)
+        base_url = urljoin(page_url, str(base_tag["href"])) if base_tag else page_url
         for form in soup.find_all("form"):
             has_password = any(
                 str(inp.get("type", "")).lower() == "password" for inp in form.find_all("input")
             )
             if not has_password:
                 continue
-            action = urlparse(urljoin(page_url, str(form.get("action") or "")))
+            raw_action = str(form.get("action") or "")
+            action = urlparse(urljoin(base_url, raw_action) if raw_action else page_url)
             if action.scheme == "http" or page.scheme == "http":
                 risk = "Formulario de contraseña sin HTTPS"
             elif action.hostname and _registrable_domain(action.hostname) != page_domain:
@@ -406,7 +410,8 @@ class SiteChecksMixin:
             "subdomain_count": len(subdomain.split(".")) if subdomain else 0,
             "suspicious_tld": tld in ABUSED_TLDS,
             "is_ip": is_ip,
-            "punycode": any(label.startswith("xn--") for label in host.split(".")),
+            # Unicode hostnames (Cyrillic "а" in pаypal) are the same IDN risk.
+            "punycode": not host.isascii() or any(label.startswith("xn--") for label in host.split(".")),
             "phishing_words": sorted(PHISHING_NAME_WORDS & name_tokens),
             "brand_impersonation": brands,
         }
