@@ -290,7 +290,7 @@ SUSPICIOUS_CONTENT_PATTERNS = (
     r"confirm(e|a) (su|tu) identidad",
     r"(su|tu) cuenta (ha sido|será|sera|est[aá]) (suspendida|bloqueada|cancelada)",
     r"actividad (inusual|sospechosa)",
-    r"actualiz(e|a) (sus|tus) datos (bancarios|de pago)",
+    r"actualic?(e|a) (sus|tus) datos (bancarios|de pago)",
     r"(has|usted ha) ganado",
     r"paquete (retenido|pendiente de entrega)",
 )

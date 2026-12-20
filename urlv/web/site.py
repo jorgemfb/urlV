@@ -155,8 +155,10 @@ class SiteChecksMixin:
                 # RDAP over HTTPS often still has it.
                 creation = self._rdap_creation_date()
                 source = "rdap" if creation else None
-                if creation is None and whois_error is not None:
-                    raise whois_error
+                if creation is None and whois_error is not None and not whois_warning:
+                    # No evidence about the age: report it as unknown below
+                    # instead of scoring 0/20 for a connectivity failure.
+                    whois_warning = f"WHOIS falló: {whois_error}"
             if creation and isinstance(creation, datetime) and creation.tzinfo:
                 now = datetime.now(creation.tzinfo)
             else:
@@ -370,16 +372,21 @@ class SiteChecksMixin:
             )
             if not has_password:
                 continue
-            raw_action = str(form.get("action") or "")
-            action = urlparse(urljoin(base_url, raw_action) if raw_action else page_url)
-            if action.scheme == "http" or page.scheme == "http":
-                risk = "Formulario de contraseña sin HTTPS"
-            elif action.hostname and _registrable_domain(action.hostname) != page_domain:
-                risk = f"Formulario de contraseña envía a otro dominio ({action.hostname})"
-            else:
-                continue
-            if risk not in risks:
-                risks.append(risk)
+            # The form action, plus any submit button that overrides it.
+            targets = [form.get("action")] + [
+                el.get("formaction") for el in form.find_all(["button", "input"]) if el.has_attr("formaction")
+            ]
+            for raw_action in targets:
+                raw_action = str(raw_action or "")
+                action = urlparse(urljoin(base_url, raw_action) if raw_action else page_url)
+                if action.scheme == "http" or page.scheme == "http":
+                    risk = "Formulario de contraseña sin HTTPS"
+                elif action.hostname and _registrable_domain(action.hostname) != page_domain:
+                    risk = f"Formulario de contraseña envía a otro dominio ({action.hostname})"
+                else:
+                    continue
+                if risk not in risks:
+                    risks.append(risk)
         return risks
 
     def _check_reputation_indicators(self):
