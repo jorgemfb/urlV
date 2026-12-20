@@ -111,14 +111,20 @@ mantienen para compatibilidad.
 El score base usa señales locales y solo penaliza evidencias aplicables:
 
 - SSL: hasta 25 puntos por TLS válido y vigente.
-- Dominio/WHOIS: hasta 20 puntos por antigüedad conocida; si WHOIS no devuelve
-  fecha de creación, la edad se marca como no concluyente y se omite del máximo.
+- Dominio/WHOIS: hasta 20 puntos por antigüedad conocida (se toma la fecha de
+  creación más antigua). Si WHOIS falla o no da fecha, se consulta RDAP por
+  HTTPS (bootstrap de IANA, cacheado una semana; no en `--offline`). Si tampoco
+  hay fecha, la edad se marca como no concluyente y se omite del máximo.
 - Headers: hasta 15 puntos por cabeceras de seguridad. Las cookies solo suman o
   restan contra un máximo adicional si realmente hay `Set-Cookie`.
 - Contenido: hasta 10 puntos. Una página que carga sin patrones sospechosos
-  recibe base positiva aunque no tenga textos corporativos clásicos.
+  recibe base positiva aunque no tenga textos corporativos clásicos. Busca
+  frases de ingeniería social en inglés y español, y marca como peligroso un
+  formulario de contraseña que envía a otro dominio o sin HTTPS.
 - Reputación: hasta 10 puntos. Parte de una base positiva y resta por señales
-  fuertes como TLDs de abuso, longitud extrema o demasiados subdominios.
+  fuertes: TLDs de abuso actuales, marcas suplantadas fuera de su dominio
+  (`paypal.com.algo.xyz`), punycode/IDN, IP como host, palabras de phishing en
+  el nombre, longitud extrema o demasiados subdominios.
 - DNS/Email: máximo dinámico. DNSSEC, SPF y DMARC puntúan; DKIM es informativo
   porque sus selectores no son descubribles de forma fiable sin contexto.
 - Redirecciones: hasta 8 puntos. Cadenas cortas son normales; se penalizan

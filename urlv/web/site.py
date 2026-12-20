@@ -1,20 +1,31 @@
 """Checks locales del sitio: SSL, WHOIS, redirecciones, cabeceras, contenido y DNS."""
 
 
+import ipaddress
+import json
 import re
 import socket
 import ssl
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
-import tldextract
+import requests
 import whois
 from bs4 import BeautifulSoup
 from dateutil import parser as dateparser
 
 from urlv.web.common import (
+    _TLD_EXTRACT,
+    ABUSED_TLDS,
+    HTTP_TIMEOUT,
+    IMPERSONATED_BRANDS,
+    PHISHING_NAME_WORDS,
+    RDAP_BOOTSTRAP_TTL,
+    RDAP_BOOTSTRAP_URL,
+    RDAP_FALLBACK_URL,
+    SUSPICIOUS_CONTENT_PATTERNS,
     _capture_thread_output,
     _cookie_flags,
     _first_text,
@@ -23,7 +34,71 @@ from urlv.web.common import (
 )
 
 
+def _to_datetime(value):
+    """Turn a WHOIS/RDAP date (datetime, date or text) into a datetime."""
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, date):
+        return datetime(value.year, value.month, value.day)
+    if isinstance(value, str) and value.strip():
+        try:
+            return dateparser.parse(value)
+        except (ValueError, OverflowError):
+            return None
+    return None
+
+
+def _earliest_date(value):
+    """Registries often return several dates; the creation date is the oldest."""
+    values = value if isinstance(value, (list, tuple)) else [value]
+    dates = [d for d in (_to_datetime(v) for v in values) if d]
+    if not dates:
+        return None
+    # Mixed naive/aware values cannot be compared: drop tzinfo for the choice.
+    return min(dates, key=lambda d: d.replace(tzinfo=None))
+
+
+def _tokens(label):
+    return [t for t in re.split(r"[.\-_]+", label.lower()) if t]
+
+
 class SiteChecksMixin:
+    def _rdap_creation_date(self):
+        """Registration date from RDAP, for TLDs where WHOIS gives no date.
+
+        Uses the IANA bootstrap (cached a week) to find the registry's RDAP
+        server, with rdap.org as a fallback. Returns a datetime or None.
+        """
+        if getattr(self, "offline", False):
+            return None
+        domain = _registrable_domain(self.domain)
+        tld = domain.rsplit(".", 1)[-1]
+        base = None
+        try:
+            raw = self._read_text_cache("rdap_bootstrap", RDAP_BOOTSTRAP_TTL)
+            if raw is None:
+                r = requests.get(RDAP_BOOTSTRAP_URL, timeout=HTTP_TIMEOUT)
+                r.raise_for_status()
+                raw = r.text
+                self._write_text_cache("rdap_bootstrap", raw)
+            for tlds, urls in json.loads(raw).get("services", []):
+                if tld in tlds and urls:
+                    base = next((u for u in urls if u.startswith("https://")), urls[0])
+                    break
+        except Exception as e:
+            self._log(f"⚠️ RDAP bootstrap: {e}")
+        url = f"{base.rstrip('/')}/domain/{domain}" if base else RDAP_FALLBACK_URL.format(domain=domain)
+        try:
+            r = requests.get(url, timeout=HTTP_TIMEOUT, headers={"Accept": "application/rdap+json"})
+            if r.status_code != 200:
+                return None
+            events = r.json().get("events") or []
+        except Exception as e:
+            self._log(f"⚠️ RDAP: {e}")
+            return None
+        dates = [e.get("eventDate") for e in events if e.get("eventAction") == "registration"]
+        return _earliest_date(dates)
+
     def _check_ssl_certificate(self):
         self._log("🔒 Verificando SSL...")
         try:
@@ -64,34 +139,24 @@ class SiteChecksMixin:
     def _check_domain_info(self):
         self._log("🌐 WHOIS...")
         try:
+            whois_error = None
+            d = None
             with _capture_thread_output() as (whois_stdout, whois_stderr):
-                d = whois.whois(self.domain)
+                try:
+                    d = whois.whois(self.domain)
+                except Exception as e:
+                    whois_error = e
             whois_warning = (whois_stderr.getvalue() or whois_stdout.getvalue()).strip()
-            creation = None
-            if isinstance(d.creation_date, list):
-                creation = d.creation_date[0]
-            elif isinstance(d.creation_date, (datetime, date)):
-                creation = d.creation_date
-            elif isinstance(d.creation_date, str):
-                try:
-                    creation = dateparser.parse(d.creation_date)
-                except Exception:
-                    pass
-            exp = None
-            if isinstance(d.expiration_date, list):
-                exp = d.expiration_date[0]
-            elif isinstance(d.expiration_date, (datetime, date)):
-                exp = d.expiration_date
-            elif isinstance(d.expiration_date, str):
-                try:
-                    exp = dateparser.parse(d.expiration_date)
-                except Exception:
-                    pass
-            # WHOIS may return plain dates; normalize so the subtraction works.
-            if isinstance(creation, date) and not isinstance(creation, datetime):
-                creation = datetime(creation.year, creation.month, creation.day)
-            if not isinstance(creation, datetime):
-                creation = None
+            creation = _earliest_date(getattr(d, "creation_date", None))
+            exp = _earliest_date(getattr(d, "expiration_date", None))
+            source = "whois"
+            if creation is None:
+                # Some registries (or a blocked port 43) give WHOIS no date:
+                # RDAP over HTTPS often still has it.
+                creation = self._rdap_creation_date()
+                source = "rdap" if creation else None
+                if creation is None and whois_error is not None:
+                    raise whois_error
             if creation and isinstance(creation, datetime) and creation.tzinfo:
                 now = datetime.now(creation.tzinfo)
             else:
@@ -104,8 +169,9 @@ class SiteChecksMixin:
                 "expiration_date": str(exp),
                 "domain_age_days": age,
                 "country": _first_text(getattr(d, "country", None)),
+                "age_source": source,
             }
-            if whois_warning:
+            if whois_warning and source != "rdap":
                 info["warning"] = whois_warning
             sc = 0
             if age is None:
@@ -250,11 +316,7 @@ class SiteChecksMixin:
             soup = BeautifulSoup(txt, "html.parser")
             visible_text = soup.get_text(" ", strip=True)
             visible_lower = visible_text.lower()
-            susp = [
-                p
-                for p in ["urgent act now", "click here", "free money", "prize"]
-                if re.search(p, visible_text, re.I)
-            ]
+            susp = [p for p in SUSPICIOUS_CONTENT_PATTERNS if re.search(p, visible_text, re.I)]
             trust = [
                 w
                 for w in ["privacy", "terms", "contact", "about", "support"]
@@ -265,12 +327,14 @@ class SiteChecksMixin:
                 inp for inp in soup.find_all("input")
                 if str(inp.get("type", "")).lower() == "password"
             ]
-            self._log(f"   Trust elems: {trust} | Suspicious: {susp}")
+            credential_risks = self._credential_form_risks(soup, getattr(r, "url", None) or self.url)
+            self._log(f"   Trust elems: {trust} | Suspicious: {susp} | Credenciales: {credential_risks}")
             self._set_result("content", {
                 "trust_elements": trust,
                 "suspicious_patterns": susp,
                 "forms_count": len(forms),
                 "password_inputs": len(pw),
+                "credential_form_risks": credential_risks,
                 "content_length": len(txt),
             })
             sc = 7 if not susp else 2
@@ -282,31 +346,88 @@ class SiteChecksMixin:
             sc = max(0, min(sc, 10))
             status = "ok" if not susp else "danger" if pw else "warning"
             reason = "Contenido cargado sin patrones sospechosos" if not susp else "Patrones sospechosos detectados"
+            if credential_risks:
+                sc = min(sc, 2)
+                status = "danger"
+                reason = "; ".join(credential_risks)
             self._add_score(sc, 10, name="content", status=status, reason=reason)
         except Exception as e:
             self.log_error("_check_content_analysis", e)
             self._set_result("content", {"error": str(e)})
             self._add_score(0, 10, name="content", status="error", reason=str(e))
 
+    def _credential_form_risks(self, soup, page_url):
+        """Password forms that post credentials somewhere they should not go."""
+        risks = []
+        page = urlparse(page_url)
+        page_domain = _registrable_domain(page.hostname or "")
+        for form in soup.find_all("form"):
+            has_password = any(
+                str(inp.get("type", "")).lower() == "password" for inp in form.find_all("input")
+            )
+            if not has_password:
+                continue
+            action = urlparse(urljoin(page_url, str(form.get("action") or "")))
+            if action.scheme == "http" or page.scheme == "http":
+                risk = "Formulario de contraseña sin HTTPS"
+            elif action.hostname and _registrable_domain(action.hostname) != page_domain:
+                risk = f"Formulario de contraseña envía a otro dominio ({action.hostname})"
+            else:
+                continue
+            if risk not in risks:
+                risks.append(risk)
+        return risks
+
     def _check_reputation_indicators(self):
         self._log("🎯 Reputación...")
-        # Count labels below the registrable domain, so "a.example.co.uk" is 1.
-        subdomain = tldextract.extract(self.domain).subdomain
+        host = self.domain
+        try:
+            ipaddress.ip_address(host.strip("[]"))
+            is_ip = True
+        except ValueError:
+            is_ip = False
+        # Offline public suffix list: never fetch it from the network here.
+        extracted = _TLD_EXTRACT(host)
+        subdomain = "" if is_ip else extracted.subdomain
+        name = "" if is_ip else extracted.domain
+        suffix = "" if is_ip else extracted.suffix
+        tld = suffix.rsplit(".", 1)[-1] if suffix else ""
+        name_tokens = set(_tokens(name))
+        host_tokens = set(_tokens(subdomain)) | name_tokens
+        brands = sorted(b for b in IMPERSONATED_BRANDS if b in host_tokens and b not in name_tokens)
+        # "paypal-secure.com": brand glued to a lure word in the registrable
+        # name. A brand alone with other words ("google-analytics") is common.
+        if len(name_tokens) > 1 and (PHISHING_NAME_WORDS & name_tokens or tld in ABUSED_TLDS):
+            brands += sorted(b for b in IMPERSONATED_BRANDS & name_tokens if b not in brands)
         rep = {
-            "length": len(self.domain),
-            "has_numbers": bool(re.search(r"\d", self.domain)),
-            "has_hyphen": "-" in self.domain,
+            "length": len(host),
+            "has_numbers": bool(re.search(r"\d", name or host)),
+            "has_hyphen": "-" in host,
             "subdomain_count": len(subdomain.split(".")) if subdomain else 0,
-            "suspicious_tld": any(
-                self.domain.endswith(t) for t in [".tk", ".ml", ".ga", ".cf"]
-            ),
+            "suspicious_tld": tld in ABUSED_TLDS,
+            "is_ip": is_ip,
+            "punycode": any(label.startswith("xn--") for label in host.split(".")),
+            "phishing_words": sorted(PHISHING_NAME_WORDS & name_tokens),
+            "brand_impersonation": brands,
         }
         self._log(f"   {rep}")
         sc = 10
         penalties = []
+        if rep["is_ip"]:
+            sc -= 6
+            penalties.append("host es una IP")
         if rep["suspicious_tld"]:
-            sc -= 8
-            penalties.append("TLD de alto abuso")
+            sc -= 6
+            penalties.append(f"TLD de alto abuso (.{tld})")
+        if rep["brand_impersonation"]:
+            sc -= 6
+            penalties.append(f"marca fuera de su dominio ({', '.join(rep['brand_impersonation'])})")
+        if rep["punycode"]:
+            sc -= 4
+            penalties.append("dominio IDN/punycode (posible homógrafo)")
+        if rep["phishing_words"]:
+            sc -= 3
+            penalties.append(f"palabras de phishing en el nombre ({', '.join(rep['phishing_words'])})")
         if rep["length"] > 45:
             sc -= 3
             penalties.append("dominio muy largo")
@@ -318,7 +439,7 @@ class SiteChecksMixin:
             penalties.append("números y guiones combinados")
         self._set_result("reputation", rep)
         sc = max(sc, 0)
-        status = "ok" if sc >= 8 else "warning" if sc else "danger"
+        status = "ok" if sc >= 8 else "warning" if sc > 2 else "danger"
         reason = ", ".join(penalties) if penalties else "Sin señales reputacionales negativas fuertes"
         self._add_score(sc, 10, name="reputation", status=status, reason=reason)
 

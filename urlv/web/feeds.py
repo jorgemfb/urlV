@@ -6,7 +6,6 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 
 import dns.resolver
-import googleapiclient.discovery
 import requests
 
 from urlv import __version__
@@ -14,6 +13,7 @@ from urlv.web.common import (
     ENABLED_VALUES,
     FEED_TIMEOUT,
     HTTP_TIMEOUT,
+    SAFE_BROWSING_URL,
     SPAMHAUS_DBL_ZONE,
     STEVENBLACK_HOSTS_URL,
     URLSCAN_SEARCH_URL,
@@ -364,12 +364,6 @@ class FeedChecksMixin:
             self._mark_skipped("safe_browsing", "No API key")
             return
         try:
-            cli = googleapiclient.discovery.build(
-                "safebrowsing",
-                "v4",
-                developerKey=self.google_api_key,
-                cache_discovery=False,
-            )
             body = {
                 "client": {"clientId": "trust-analyzer", "clientVersion": __version__},
                 "threatInfo": {
@@ -384,7 +378,16 @@ class FeedChecksMixin:
                     "threatEntries": [{"url": u} for u in self._reputation_urls()],
                 },
             }
-            resp = cli.threatMatches().find(body=body).execute()
+            # Plain REST call: no discovery client to import or build, and the
+            # key travels in a header, so it never shows up in a URL or error.
+            r = requests.post(
+                SAFE_BROWSING_URL,
+                headers={"X-Goog-Api-Key": self.google_api_key},
+                json=body,
+                timeout=HTTP_TIMEOUT,
+            )
+            r.raise_for_status()
+            resp = r.json() or {}
             if "matches" in resp:
                 self._set_result("safe_browsing", {
                     "threats_detected": True,
