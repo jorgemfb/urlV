@@ -16,6 +16,7 @@ console = Console()
 TEXT_CACHE_FILES = {
     "openphish_feed": "openphish_feed.txt",
     "stevenblack_hosts": "stevenblack_hosts.txt",
+    "rdap_bootstrap": "rdap_dns.json",
 }
 HTTP_TIMEOUT = (5, 10)
 # Phishing kits often serve a decoy to obvious scanners, so look like a browser.
@@ -29,6 +30,7 @@ MAX_REDIRECTS = 10
 FEED_TIMEOUT = (5, 15)
 STEVENBLACK_HOSTS_URL = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
 SPAMHAUS_DBL_ZONE = "dbl.spamhaus.org"
+SAFE_BROWSING_URL = "https://safebrowsing.googleapis.com/v4/threatMatches:find"
 URLSCAN_SEARCH_URL = "https://urlscan.io/api/v1/search/"
 CENSYS_HOST_URL = "https://api.platform.censys.io/v3/global/asset/host/{ip}"
 NETLAS_HOST_URL = "https://app.netlas.io/api/host/{host}/"
@@ -239,3 +241,56 @@ def _host_from_url(url):
     except ValueError:
         return ""
     return host[4:] if host.startswith("www.") else host
+
+
+RDAP_BOOTSTRAP_URL = "https://data.iana.org/rdap/dns.json"
+RDAP_FALLBACK_URL = "https://rdap.org/domain/{domain}"
+RDAP_BOOTSTRAP_TTL = 7 * 24 * 60 * 60
+
+# TLDs with the highest phishing/malware abuse rates in recent Spamhaus and
+# Interisle reports (the old Freenom ones stay: their domains still circulate).
+ABUSED_TLDS = frozenset({
+    "tk", "ml", "ga", "cf", "gq", "top", "xyz", "icu", "buzz", "cfd", "sbs",
+    "bond", "click", "rest", "cyou", "zip", "mov", "lol", "quest", "monster",
+    "work", "country", "loan", "win", "bid", "date", "review", "racing",
+    "download", "stream", "party", "science", "accountant", "cricket", "faith",
+})
+
+# Words phishing kits put in the registrable name itself ("secure-login.com").
+PHISHING_NAME_WORDS = frozenset({
+    "login", "signin", "logon", "verify", "verification", "secure", "security",
+    "account", "update", "confirm", "banking", "wallet", "webscr", "unlock",
+    "recover", "suspended", "billing", "auth",
+})
+
+# Brands most impersonated in phishing (global and Spain). A brand token in the
+# host whose registrable name is something else is a classic lure.
+IMPERSONATED_BRANDS = frozenset({
+    "paypal", "apple", "icloud", "microsoft", "office365", "outlook", "google",
+    "gmail", "amazon", "netflix", "facebook", "instagram", "whatsapp",
+    "linkedin", "dhl", "fedex", "usps", "docusign", "dropbox", "adobe",
+    "coinbase", "binance", "metamask", "santander", "bbva",
+    "caixabank", "bankinter", "sabadell", "unicaja", "kutxabank", "openbank",
+    "correos", "seur", "agenciatributaria", "endesa", "iberdrola",
+    "movistar", "vodafone", "bizum",
+})
+
+# Social-engineering phrases (English and Spanish). Generic words such as
+# "click here" or "prize" are left out: they are common on legitimate pages.
+SUSPICIOUS_CONTENT_PATTERNS = (
+    r"urgent act now",
+    r"free money",
+    r"verify your (account|identity)",
+    r"confirm your (account|identity|password)",
+    r"your account (has been|was|will be) (suspended|locked|disabled|closed)",
+    r"unusual (sign-?in )?activity",
+    r"update your (payment|billing) (details|information|method)",
+    r"you('ve| have) won",
+    r"verifi(que|ca) (su|tu) cuenta",
+    r"confirm(e|a) (su|tu) identidad",
+    r"(su|tu) cuenta (ha sido|será|sera|est[aá]) (suspendida|bloqueada|cancelada)",
+    r"actividad (inusual|sospechosa)",
+    r"actualic?(e|a) (sus|tus) datos (bancarios|de pago)",
+    r"(has|usted ha) ganado",
+    r"paquete (retenido|pendiente de entrega)",
+)

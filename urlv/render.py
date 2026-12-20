@@ -469,14 +469,19 @@ def _add_redirections(table: Table, red: dict[str, Any]) -> None:
 def _add_content(table: Table, cnt: dict[str, Any]) -> None:
     if "content_length" in cnt:
         suspicious = len(cnt.get("suspicious_patterns", []))
-        status = "[green]OK[/]" if suspicious == 0 else "[yellow]Revisar[/]"
-        _add_row(
-            table,
-            "Contenido",
-            status,
-            f"{cnt.get('content_length')} chars · confianza: {len(cnt.get('trust_elements', []))} · "
-            f"sospechosos: {suspicious} · forms: {cnt.get('forms_count')} · passwords: {cnt.get('password_inputs')}",
+        credential_risks = cnt.get("credential_form_risks") or []
+        status = (
+            "[red]Peligro[/]" if credential_risks
+            else "[green]OK[/]" if suspicious == 0
+            else "[yellow]Revisar[/]"
         )
+        detail = (
+            f"{cnt.get('content_length')} chars · confianza: {len(cnt.get('trust_elements', []))} · "
+            f"sospechosos: {suspicious} · forms: {cnt.get('forms_count')} · passwords: {cnt.get('password_inputs')}"
+        )
+        if credential_risks:
+            detail += " · " + "; ".join(str(r) for r in credential_risks)
+        _add_row(table, "Contenido", status, detail)
     elif cnt.get("error"):
         _add_row(table, "Contenido", "[red]Error[/]", short_error(cnt.get("error")))
 
@@ -484,8 +489,19 @@ def _add_content(table: Table, cnt: dict[str, Any]) -> None:
 def _add_reputation(table: Table, rep: dict[str, Any]) -> None:
     if not rep:
         return
-    status = "[red]Revisar[/]" if rep.get("suspicious_tld") else "[green]OK[/]"
-    details = [f"longitud {rep.get('length')}", f"{rep.get('subdomain_count')} subdom."]
+    strong = []
+    if rep.get("suspicious_tld"):
+        strong.append("TLD de alto abuso")
+    if rep.get("brand_impersonation"):
+        strong.append("marca suplantada: " + ", ".join(rep["brand_impersonation"]))
+    if rep.get("is_ip"):
+        strong.append("host es una IP")
+    if rep.get("punycode"):
+        strong.append("IDN/punycode")
+    if rep.get("phishing_words"):
+        strong.append("palabras de phishing: " + ", ".join(rep["phishing_words"]))
+    status = "[red]Revisar[/]" if strong else "[green]OK[/]"
+    details = strong + [f"longitud {rep.get('length')}", f"{rep.get('subdomain_count')} subdom."]
     if rep.get("has_numbers"):
         details.append("números")
     if rep.get("has_hyphen"):
