@@ -98,9 +98,9 @@ marcan como no concluyentes y no penalizan el score base.
 ## Seguridad de secretos
 
 Este repositorio tuvo una clave de Google Safe Browsing expuesta en un archivo
-local de pruebas. Esa clave debe considerarse comprometida: revócala o regénérala
-en Google Cloud antes de volver a usar el proyecto. No guardes claves reales en
-archivos versionados; usa `.env`, que está ignorado por Git.
+local de pruebas. Esa clave se revocó en Google Cloud (diciembre de 2026); crea
+una nueva para usar Safe Browsing. No guardes claves reales en archivos
+versionados; usa `.env`, que está ignorado por Git.
 
 ## Cómo se calcula el score v2
 
